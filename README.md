@@ -70,7 +70,7 @@ Open http://localhost:8000 in Chrome or Edge for a page where you can type or sp
 
 | Test | Result |
 |---|---|
-| RAGnarök scenarios, on the live URL ([SCORECARD.md](SCORECARD.md)) | 110 of 110 checked, plus voice |
+| RAGnarök scenarios, on the live URL ([SCORECARD.md](SCORECARD.md)) | 110 of 110 checked. Voice (D9) is not claimed |
 | The same, run locally with no language model at all | 96 of 110 |
 | Our reworded questions, `python eval/reworded.py` | 71 of 71 |
 | Approved amounts reproduced, `python eval/check_tools.py` | 815 of 815 |

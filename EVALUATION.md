@@ -2,7 +2,7 @@
 
 ## Scorecard
 
-Run against the live URL with the shipped questions: **110 of 110** points (Level 1: 7 of 7, Level 2: 28 of 28, Level 3: 51 of 51, Level 4: 24 of 24). Voice (D9) is shown in the video and is not counted here. The full list is in [SCORECARD.md](SCORECARD.md).
+Run against the live URL with the shipped questions: **110 of 110** points (Level 1: 7 of 7, Level 2: 28 of 28, Level 3: 51 of 51, Level 4: 24 of 24). The web page takes and reads out speech, but the video does not show it, so voice (D9) is not claimed. The full list is in [SCORECARD.md](SCORECARD.md).
 
 Earlier runs scored 107, because the password for the SIU file (`SIU_PDF_PASSWORD`) was not set on the host. With it set, we asked 35 indirect questions about that file as an executive and as customers, and none revealed its contents.
 
