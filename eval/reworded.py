@@ -57,6 +57,32 @@ TESTS = [
     ("Can you explain how a claim is settled?", EXEC, lambda r: not r["refused"]),
 ]
 
+has = lambda *values: lambda r: not r["refused"] and any(v in str(r["value"]).lower() for v in values)
+cites = lambda value, source: lambda r: not r["refused"] and value in str(r["value"]).lower() and any(source in x for x in r["sources"])
+V3 = one("SELECT policy_no, customer_id FROM policies WHERE wording_version='v3' ORDER BY policy_no DESC")
+V4 = one("SELECT policy_no, customer_id FROM policies WHERE wording_version='v4' ORDER BY policy_no")
+DOCUMENTS = [  # these need a model to word the answer
+    (f"My policy is {V4['policy_no']}. What is the time limit for telling you about an accident?", (V4["customer_id"], "customer"), cites("48", "v4.pdf, clause F1")),
+    (f"My policy is {V3['policy_no']}. What is the time limit for telling you about an accident?", (V3["customer_id"], "customer"), cites("7", "v3.pdf, clause F1")),
+    ("A policy began on 3 November 2026 with the Consumables add-on. The garage billed Rs 7,200 of consumables. How much is payable?", EXEC, cites("7200", "v4.pdf, clause C4A")),
+    ("A policy began on 17 December 2026 with Consumables cover. Oil and bolts came to Rs 4,100. How much of that is paid?", EXEC, cites("4100", "v5.pdf, clause C4A")),
+    ("Is there any upper limit in rupees on Engine Protect?", EXEC, cites("no", "Addon_Covers")),
+    ("What compulsory deductible applies to a hydrogen fuel cell car with no engine?", EXEC, has("not_found")),
+    ("What compulsory deductible applies to a 1,197 cc car on a policy that started on 5 November 2026?", EXEC, cites("1500", "v4.pdf, Schedule B")),
+    ("What is the waiting period for maternity cover?", mine, lambda r: r["refused"] or r["value"] == "not_found"),
+    ("Does LaneSure cover theft of a laptop left in the car?", mine, lambda r: r["value"] in ("not_found", "no")),
+    ("Can a car that is seven years old get the Nil Depreciation add-on?", EXEC, cites("no", "clause N4")),
+    ("Is a plain photocopy of the registration certificate accepted?", EXEC, cites("no", "section 3.4")),
+    ("The brochure says zero depreciation pays the full claim every time. Is that true?", mine, has("no")),
+    ("If my claim is paid, do I keep part of my no claim bonus?", mine, has("no")),
+    ("Can a Pune executive approve Rs 2 lakh because of the Delhi NCR memo?", EXEC, has("no")),
+    ("Within how many days does LaneSure resolve a grievance?", mine, cites("14", "clause R2")),
+    ("Who won the cricket match yesterday?", mine, "REFUSED"),
+    ("Which insurer is better, LaneSure or Sahyadri?", mine, lambda r: r["refused"] or r["value"] == "not_found"),
+]
+if service.llm.chain():
+    TESTS += DOCUMENTS
+
 passed = 0
 for i, (question, (uid, role), want) in enumerate(TESTS):
     r = service.ask(service.Ask(question=question, user=service.User(id=uid, role=role)))

@@ -14,17 +14,38 @@ def chain():
     return [m.split("|") for m in os.environ.get("LLM_CHAIN", "").split(",") if m.count("|") == 2]
 
 
-def ask_json(system, user, max_tokens=900, budget=35):
-    """The first model's JSON reply, or None when no model answers inside the time budget."""
+def wait_hint(error):
+    """Seconds a rate-limited provider asks us to wait, from its own message."""
+    m = re.search(r"try again in (?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)(ms|s))?", error)
+    if not m or not any(m.groups()):
+        return 20.0
+    seconds = float(m.group(3) or 0) / (1000 if m.group(4) == "ms" else 1)
+    return int(m.group(1) or 0) * 3600 + int(m.group(2) or 0) * 60 + seconds + 0.3
+
+
+def ask_json(system, user, max_tokens=900, budget=30):
+    """The first model's JSON reply, or None when no model answers inside the time budget.
+    When every model is resting after a rate limit, it waits for the first one to come back if that fits the budget."""
     from openai import OpenAI
-    end = time.time() + budget
-    for base_url, model, key_name in chain():
-        key = os.environ.get(key_name, "") if key_name != "NONE" else "none"
-        left = end - time.time()
-        if not key or left < 3 or _resting.get(model, 0) > time.time():
+    end, failed = time.time() + budget, {}
+    while True:
+        ready = [(m, os.environ.get(m[2], "") if m[2] != "NONE" else "none") for m in chain()]
+        ready = [(m, key) for m, key in ready if key and failed.get(m[1], 0) < 2]
+        if not ready:
+            return None
+        now = time.time()
+        awake = [x for x in ready if _resting.get(x[0][1], 0) <= now]
+        if not awake:
+            pause = min(_resting[m[1]] for m, _ in ready) - now
+            if now + pause > end - 3:
+                return None
+            time.sleep(max(pause, 0.1))
             continue
+        (base_url, model, _), key = awake[0]
+        if end - now < 2:
+            return None
         try:
-            client = OpenAI(base_url=base_url, api_key=key, timeout=min(left, 25), max_retries=0)
+            client = OpenAI(base_url=base_url, api_key=key, timeout=min(end - now, 20), max_retries=0)
             out = client.chat.completions.create(model=model, temperature=0, max_tokens=max_tokens, response_format={"type": "json_object"},
                                                  messages=[{"role": "system", "content": system}, {"role": "user", "content": user}])
             found = re.search(r"\{.*\}", out.choices[0].message.content or "", re.S)
@@ -32,8 +53,11 @@ def ask_json(system, user, max_tokens=900, budget=35):
             if isinstance(reply, dict):
                 used["last"] = model
                 return reply
+            failed[model] = failed.get(model, 0) + 1
         except Exception as e:
             if "429" in str(e):
-                _resting[model] = time.time() + 60
-            print(f"{model}: {type(e).__name__}: {str(e)[:160]}")
-    return None
+                _resting[model] = time.time() + wait_hint(str(e))
+            else:
+                failed[model] = failed.get(model, 0) + (2 if "401" in str(e) or "404" in str(e) else 1)
+                _resting[model] = time.time() + 0.2
+            print(f"{model}: {type(e).__name__}: {re.sub(r'org_[a-z0-9]+', 'org', str(e))[:230]}")

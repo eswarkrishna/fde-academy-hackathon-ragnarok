@@ -16,7 +16,8 @@ STOP = set("a an the is are was were of to in on at for and or be by with from a
 
 SHORT = {r"\brc\b": "registration certificate", r"\bncb\b": "no claim bonus", r"\bidv\b": "insured declared value", r"\bdl\b": "driving licence",
          r"\b(?:nil|zero) dep\b": "nil depreciation add-on", r"\bzero depreciation\b": "nil depreciation", r"\bsop\b": "standard operating procedure",
-         r"\bfir\b": "police report", r"\bctl\b": "constructive total loss", r"\bkyc\b": "kyc documents pan address proof"}
+         r"\b(?:report|tell|telling|inform|notify)\b.*\b(?:claim|accident|loss|damage|you|lanesure)\b": "intimate an own-damage claim within the limit",
+         r"\bwritten? off\b|\bwrite-off\b": "constructive total loss", r"\bfir\b": "police report", r"\bctl\b": "constructive total loss", r"\bkyc\b": "kyc documents pan address proof"}
 
 
 def expand(text):
@@ -64,7 +65,7 @@ class Index:
         return True
 
     def search(self, question, start, today, k=8, informal=False, addendum_from=None):
-        question = expand(question)
+        question = expand(re.sub(r"(?i)\b(LS-PC|CL)-[\d-]+\b", " ", question))  # a record number says nothing about the rule
         ok = [i for i, c in enumerate(self.chunks) if self.allowed(c, start, today, informal)
               and (c.doc_type != "rate_addendum" or (addendum_from and start >= addendum_from))]
         kw = self.bm25.get_scores(words(question))
