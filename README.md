@@ -71,7 +71,7 @@ The details are in [EVALUATION.md](EVALUATION.md), the product brief in [PRD.md]
 
 ## Built with
 
-- **Models:** Groq's free tier (gpt-oss-120b, then qwen3.8-27b, then gpt-oss-20b), with OpenRouter as an optional fallback. bge-small runs locally for search.
+- **Models:** Groq's free tier (gpt-oss-120b, qwen3.8-27b), then Google's (gemini-3.5-flash-lite, gemini-3.1-flash-lite), then gpt-oss-20b on Groq, with OpenRouter as an optional last step. bge-small runs locally for search.
 - **Libraries:** FastAPI, pdfplumber, openpyxl, RapidOCR, rank-bm25, fastembed, openai.
 - **Offline:** faster-whisper for the recording.
 - **AI coding tool:** Claude Code wrote the code, read the scans and drafted these documents.

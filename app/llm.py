@@ -38,7 +38,7 @@ def state():
 
 def wait_hint(error):
     """Seconds a rate-limited provider asks us to wait, from its own message."""
-    m = re.search(r"try again in (?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)(ms|s))?", error)
+    m = re.search(r"(?:try again|retry) in (?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)(ms|s))?", error)
     if not m or not any(m.groups()):
         return 20.0
     seconds = float(m.group(3) or 0) / (1000 if m.group(4) == "ms" else 1)
@@ -66,7 +66,7 @@ def ask_json(system, user, max_tokens=900, budget=30):
         if end - now < 2:
             return None
         try:
-            out = client(base_url, key).chat.completions.create(model=model, timeout=min(end - now, 20), temperature=0, max_tokens=max_tokens, response_format={"type": "json_object"},
+            out = client(base_url, key).chat.completions.create(model=model, timeout=min(end - now, 12), temperature=0, max_tokens=max_tokens, response_format={"type": "json_object"},
                                                  messages=[{"role": "system", "content": system}, {"role": "user", "content": user}])
             found = re.search(r"\{.*\}", out.choices[0].message.content or "", re.S)
             reply = json.loads(found.group(0)) if found else None

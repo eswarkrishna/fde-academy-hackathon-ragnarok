@@ -10,4 +10,6 @@ services:
       - key: EMBED_THREADS
         value: "1"  # the free plan has a fraction of one processor
       - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
         sync: false  # Render asks for it; never write a key here

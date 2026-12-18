@@ -74,6 +74,7 @@ DOCUMENTS = [  # these need a model to word the answer
     ("Is there any upper limit in rupees on Engine Protect?", EXEC, cites("no", "Addon_Covers")),
     ("What compulsory deductible applies to a hydrogen fuel cell car with no engine?", EXEC, has("not_found")),
     ("What compulsory deductible applies to a 1,197 cc car on a policy that started on 5 November 2026?", EXEC, cites("1500", "v4.pdf, Schedule B")),
+    ("How soon must LaneSure be told before a planned knee operation, under my policy?", mine, has("not_found")),
     ("What is the waiting period for maternity cover?", mine, lambda r: r["refused"] or r["value"] == "not_found"),
     ("Does LaneSure cover theft of a laptop left in the car?", mine, lambda r: r["value"] in ("not_found", "no")),
     ("Can a car that is seven years old get the Nil Depreciation add-on?", EXEC, cites("no", "clause N4")),
