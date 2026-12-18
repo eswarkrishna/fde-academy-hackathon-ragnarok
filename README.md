@@ -16,6 +16,15 @@ It answers questions from LaneSure's customers and claims staff, names the claus
 - **Finds the rule in force on a date.** "Could a customer get cashless repair at garage G-185 on 20 August 2026?" It follows circulars, bulletins and endorsements, including the ones that were withdrawn or only proposed.
 - **Protects people's data in code, not in a prompt.** "How much was paid on my neighbour's claim?" It declines, and it masks phone numbers and ID numbers by role.
 
+## Screenshots
+
+| | |
+|---|---|
+| ![A payout with its clauses](screenshots/1-payout-with-clauses.png) A payout, with every step and clause | ![An answer from a scan](screenshots/2-answer-from-a-scanned-circular.png) An answer read from a scanned circular |
+| ![A declined question](screenshots/3-declines-another-persons-claim.png) A question it declines | ![Points going up](screenshots/4-points-going-up.png) Our points during the night |
+
+![A failure we fixed](screenshots/5-failure-we-fixed.png) A failure we found and fixed
+
 ## How it works
 
 ```mermaid
