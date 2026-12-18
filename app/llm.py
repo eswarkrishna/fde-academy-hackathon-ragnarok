@@ -30,6 +30,12 @@ def prepare():
             client(base_url, os.environ[name])
 
 
+def state():
+    """Whether each model has a key and how long it rests, for /health. Never the key itself."""
+    return {m[1]: "no key" if not os.environ.get(m[2]) else f"resting {wait:.0f} s" if (wait := _resting.get(m[1], 0) - time.time()) > 0 else "ready"
+            for m in chain()}
+
+
 def wait_hint(error):
     """Seconds a rate-limited provider asks us to wait, from its own message."""
     m = re.search(r"try again in (?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)(ms|s))?", error)

@@ -395,7 +395,7 @@ def home():
 
 @app.get("/health")
 def health():
-    return {"service": "LaneSure claims desk assistant", "ask": "POST /ask", "try": "/docs", "chunks": len(CHUNKS)}
+    return {"service": "LaneSure claims desk assistant", "ask": "POST /ask", "try": "/docs", "chunks": len(CHUNKS), "models": llm.state()}
 
 
 if __name__ == "__main__":
