@@ -5,11 +5,13 @@
 2. Rank: BM25 and a small local embedding model (bge-small), merged by reciprocal rank.
 3. Follow: a clause that names another clause, an endorsement that amends it, or a defined term brings that text along.
 """
+import hashlib
 import os
 import re
 
 from rank_bm25 import BM25Okapi
 
+VECTORS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache", "vectors.npz")
 CLAIM_FILE = ("email", "letter", "field_note", "chat", "fax", "recording", "transcript", "siu", "audit")
 STOP = set("a an the is are was were of to in on at for and or be by with from as it that this i my me do does did how what which who when can will would has have had if under much many any".split())
 
@@ -43,11 +45,28 @@ class Index:
             try:
                 import numpy as np
                 from fastembed import TextEmbedding
-                self.model = TextEmbedding("BAAI/bge-small-en-v1.5")
-                self.vectors = np.array(list(self.model.embed([c.text[:1200] for c in chunks])))
+                self.model = TextEmbedding("BAAI/bge-small-en-v1.5", threads=int(os.environ.get("EMBED_THREADS", 0)) or None)
+                self.vectors = self.embed_all(np, [c.text[:1200] for c in chunks])
             except Exception as e:  # keyword search still works without the model
                 print(f"embeddings off: {type(e).__name__}: {e}")
                 self.model = None
+
+    def embed_all(self, np, texts):
+        """Vectors for every chunk, taken from the cache where the text is unchanged."""
+        keys = [hashlib.sha256(t.encode()).hexdigest() for t in texts]
+        known = {}
+        if os.path.exists(VECTORS):
+            with np.load(VECTORS) as saved:
+                known = dict(zip(saved["keys"].tolist(), saved["vectors"]))
+        new = [i for i, k in enumerate(keys) if k not in known]
+        if new:
+            for i, v in zip(new, self.model.embed([texts[i] for i in new], batch_size=16)):
+                known[keys[i]] = v
+        return np.array([known[k] for k in keys], dtype="float32")
+
+    def save(self):
+        import numpy as np
+        np.savez(VECTORS, keys=np.array([hashlib.sha256(c.text[:1200].encode()).hexdigest() for c in self.chunks]), vectors=self.vectors)
 
     def allowed(self, c, start, today, informal):
         if c.doc_type == "bulletin":

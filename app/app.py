@@ -8,6 +8,7 @@ Run: python app/app.py
 import os
 import re
 import sys
+import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -36,6 +37,7 @@ CHUNKS, FAILED = load(DATA_DIR)
 RULES = Rules(CHUNKS, DATA_DIR)
 DESK = FullDesk(DATA_DIR, RULES, CHUNKS, TODAY)
 INDEX = Index(CHUNKS)
+threading.Thread(target=llm.prepare, daemon=True).start()
 CITIES = sorted({r["c"] for r in DESK.rows("SELECT DISTINCT loss_city c FROM claims UNION SELECT DISTINCT city FROM garages") if r["c"]})
 print(f"ready in {time.time() - started:.0f} s: {len(CHUNKS)} chunks; not opened: {FAILED}")
 

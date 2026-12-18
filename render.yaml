@@ -1,0 +1,13 @@
+# Render reads this file to create the live service from the Dockerfile, on the free plan.
+services:
+  - type: web
+    name: fde-academy-hackathon-ragnarok
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    envVars:
+      - key: EMBED_THREADS
+        value: "1"  # the free plan has a fraction of one processor
+      - key: GROQ_API_KEY
+        sync: false  # Render asks for it; never write a key here

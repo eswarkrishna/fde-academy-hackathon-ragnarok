@@ -6,12 +6,28 @@ import os
 import re
 import time
 
+_clients = {}
 _resting = {}  # model -> time until which it is skipped after a rate limit
 used = {"last": None}
 
 
 def chain():
     return [m.split("|") for m in os.environ.get("LLM_CHAIN", "").split(",") if m.count("|") == 2]
+
+
+def client(base_url, key):
+    """One client per provider, kept, because opening a new one is slow on a small host."""
+    from openai import OpenAI
+    if (base_url, key) not in _clients:
+        _clients[(base_url, key)] = OpenAI(base_url=base_url, api_key=key, max_retries=0)
+    return _clients[(base_url, key)]
+
+
+def prepare():
+    """Opens the clients ahead of the first question. Makes no request, so it uses no quota."""
+    for base_url, _, name in chain():
+        if os.environ.get(name):
+            client(base_url, os.environ[name])
 
 
 def wait_hint(error):
@@ -26,7 +42,6 @@ def wait_hint(error):
 def ask_json(system, user, max_tokens=900, budget=30):
     """The first model's JSON reply, or None when no model answers inside the time budget.
     When every model is resting after a rate limit, it waits for the first one to come back if that fits the budget."""
-    from openai import OpenAI
     end, failed = time.time() + budget, {}
     while True:
         ready = [(m, os.environ.get(m[2], "") if m[2] != "NONE" else "none") for m in chain()]
@@ -45,8 +60,7 @@ def ask_json(system, user, max_tokens=900, budget=30):
         if end - now < 2:
             return None
         try:
-            client = OpenAI(base_url=base_url, api_key=key, timeout=min(end - now, 20), max_retries=0)
-            out = client.chat.completions.create(model=model, temperature=0, max_tokens=max_tokens, response_format={"type": "json_object"},
+            out = client(base_url, key).chat.completions.create(model=model, timeout=min(end - now, 20), temperature=0, max_tokens=max_tokens, response_format={"type": "json_object"},
                                                  messages=[{"role": "system", "content": system}, {"role": "user", "content": user}])
             found = re.search(r"\{.*\}", out.choices[0].message.content or "", re.S)
             reply = json.loads(found.group(0)) if found else None

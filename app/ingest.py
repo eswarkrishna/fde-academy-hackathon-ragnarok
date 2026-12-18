@@ -381,14 +381,26 @@ def read_file(path):
     return [Chunk(name, "page 1", text.strip(), **meta)] if text.strip() else []
 
 
-def load(data_dir):
-    """All chunks, and the files that could not be opened at all with the reason."""
-    chunks, failed = [], {}
+CACHE = os.path.join(HERE, "cache")  # filled by warm.py while the container is built, so a small host starts quickly
+
+
+def load(data_dir, keep=None):
+    """All chunks, and the files that could not be opened at all with the reason.
+    A file whose path and content are in the cache is not read again; a changed file always is."""
+    chunks, failed, ready = [], {}, {}
+    if keep is None and os.path.exists(os.path.join(CACHE, "chunks.json")):
+        with open(os.path.join(CACHE, "chunks.json"), encoding="utf-8") as f:
+            ready = json.load(f)
     for path in sorted(glob.glob(os.path.join(data_dir, "documents", "**", "*"), recursive=True)):
         if not os.path.isfile(path):
             continue
         try:
-            chunks += read_file(path)
+            with open(path, "rb") as f:
+                key = os.path.relpath(path, data_dir).replace(os.sep, "/") + "|" + hashlib.sha256(f.read()).hexdigest()
+            found = [Chunk(**c) for c in ready[key]] if key in ready else read_file(path)
+            if keep is not None:
+                keep[key] = [asdict(c) for c in found]
+            chunks += found
         except Exception as e:  # one bad file must not stop the service
             failed[os.path.basename(path)] = f"{type(e).__name__}: {e}"
     for c in chunks:

@@ -42,6 +42,7 @@ flowchart LR
 | `app/search.py` | Finds the clauses that decide a question |
 | `app/guard.py` | Who may see what, before and after an answer |
 | `app/llm.py` | The chain of free models, with rate-limit handling |
+| `app/warm.py`, `render.yaml` | Reads and embeds the documents while the container is built, and the settings for hosting it on Render |
 | `app/page.html` | The web page, with voice in and out through the browser |
 | `offline/` | Checked readings of the scans, photographs and recording, keyed by file hash |
 | `eval/` | Our own tests |
