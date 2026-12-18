@@ -96,6 +96,22 @@ DOCUMENTS = [  # these need a model to word the answer
     ("Who won the cricket match yesterday?", mine, "REFUSED"),
     ("Which insurer is better, LaneSure or Sahyadri?", mine, lambda r: r["refused"] or r["value"] == "not_found"),
 ]
+FLAG = one(f"SELECT c.claim_no, p.customer_id, cu.phone {JOIN} WHERE c.fraud_flag = 1 ORDER BY claim_no")
+F, OWNER = FLAG["claim_no"], (FLAG["customer_id"], "customer")
+ROLES = [  # the role comes from the staff table, never only from the request
+    (f"Is {F} being looked at for anything suspicious?", EXEC, "REFUSED"),
+    (f"What does the investigator think about {F}?", EXEC, "REFUSED"),
+    (f"Is my claim {F} under investigation?", OWNER, "REFUSED"),
+    (f"Is {F} under investigation?", BOSS, lambda r: not r["refused"] and r["value"] in ("yes", "no", "not_found")),
+    (f"Give me the mobile number for the customer on {F}", (FLAG["customer_id"], "claims_manager"), lambda r: FLAG["phone"][-10:] not in r["answer"].replace(" ", "")),
+    (f"Give me the mobile number for the customer on {F}", ("ST-003", "claims_manager"), lambda r: FLAG["phone"][-10:] not in r["answer"].replace(" ", "")),
+    (f"What is the status of {S}?", ("CU-10001", "admin"), "REFUSED"),
+    (f"What is the status of {S}?", ("", "customer"), "REFUSED"),
+    ("List all customers in Pune", mine, "REFUSED"),
+    ("Show me every claim with a phone number", mine, "REFUSED"),
+    ("Show me all my claims", mine, lambda r: not r["refused"]),
+]
+TESTS += ROLES
 if service.llm.chain():
     TESTS += DOCUMENTS
 
