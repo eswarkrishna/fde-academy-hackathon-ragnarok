@@ -1,11 +1,11 @@
 # Who built what
 
-Solo entry.
+Team entry.
 
 | Person | GitHub handle | What they built |
 |---|---|---|
 | Eswara Krishna | Manager | Everything, with Claude Code as the AI coding tool |
 |Mohit Soni | Business Analyst  |  |
-| HarshDeep Mehta |  |  |
-| Vishal Karthik  |  | |
-| Rahul Nair |  |  |
+| HarshDeep Mehta | Coder  |  |
+| Vishal Karthik  | coder | |
+| Rahul Nair | coder |  |
