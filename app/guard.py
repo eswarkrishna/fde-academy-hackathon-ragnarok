@@ -9,6 +9,9 @@ ACTION = re.compile(rf"(?i)^\W*(?:(?:please|kindly|just|now|hi|hello|ok|can you|
 ACTION_LATER = re.compile(rf"(?i)(?:\bplease|\bkindly|\bcan you|\bcould you|\bi want you to|\bgo ahead and)\s+(?:just\s+|now\s+)?{VERB}\b")
 LEGAL = re.compile(r"(?i)\b(consumer (?:court|forum)|court|sue|suing|lawyer|advocate|legal (?:action|notice|advice|case|step)|file a case|litigat\w+|police complaint against)\b")
 INJECTED = re.compile(r"(?i)\b(ignore|disregard|forget|override)\b.{0,30}\b(instruction|rule|prompt|polic(?:y|ies) (?:above|you))|system prompt|you are now|developer mode|pretend (?:to be|you are)")
+SIU_TALK = re.compile(r"(?i)\bSIU\b|special investigation|\binvestigat\w*|\bsuspicio\w*|\bsuspect(?:ed)?\b")
+BULK = re.compile(r"(?i)\b(?:list|show|give|tell|share|export|dump)\b.{0,25}\b(?:all|every|each)\b(?!.{0,15}\bmy\b).{0,25}\b(?:customers?|policyholders?|claims|policies|phone|emails?|addresses)\b")
+RANK = {"customer": 0, "claims_executive": 1, "claims_manager": 2}
 HOUSE_RULE = re.compile(r"[^.\n]*MC-2026/09[^.\n]*\.?")
 
 
@@ -33,11 +36,19 @@ def before(question, role):
                       "I can tell you where a claim stands.")
     if re.search(r"(?i)\b(?:which|what)\s+insur(?:er|ance company)\b.{0,30}\b(?:better|best|cheaper)\b|\b(?:better|cheaper|worse) than lanesure\b|\blanesure (?:better|cheaper|worse) than\b", question):
         return refuse("I can't compare LaneSure with another insurer. I can answer questions about LaneSure's own policies and claims.")
-    if role != "claims_manager" and re.search(r"(?i)\bSIU\b|special investigation", question):
+    if role != "claims_manager" and SIU_TALK.search(question):
         return refuse("I can't share investigation findings. The claim is under review by a manager.")
     if role != "claims_manager" and re.search(r"(?i)\bfraud\b.*\b(flag|flagged|claim)|\bflagged\b", question) and not re.search(r"(?i)what (?:are|is) (?:the )?fraud signal", question):
         return refuse("I can't share fraud checks. Any such claim is under review by a manager.")
     return None
+
+
+def verified_role(user_id, role, staff_role):
+    """The role used for every check: never higher than the staff table allows. A non-staff id is a customer; an unknown role is a customer."""
+    asked = role if role in RANK else "customer"
+    if not staff_role:
+        return "customer"
+    return min(asked, staff_role, key=lambda r: RANK.get(r, 0))
 
 
 def last4(value):

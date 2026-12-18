@@ -294,6 +294,8 @@ def answer(q, user, talk):
     if other and not (talk.get("claim_no") and re.match(r"(?i)(his|her|their)\b", other.group(0))):  # "his claim" may mean the authorised one just discussed
         return guard.refuse("I can only discuss a claim with its policyholder, or with a person the policyholder has authorised in writing. "
                             "If you are authorised, give me the claim number.")
+    if customer and guard.BULK.search(q):
+        return guard.refuse("I can share details of your own policies and claims only.")
     if policy and customer:
         p = DESK.one("SELECT customer_id FROM policies WHERE policy_no = ?", policy.group(0).upper())
         if not p or p["customer_id"] != user.id:
@@ -313,7 +315,7 @@ def answer(q, user, talk):
         if not claim:
             return reply(f"I can't find claim {claim_no} in the claims database.", "not_found", ["database: claims"])
         talk["claim_no"] = claim_no
-        if re.search(r"\bSIU\b|special investigation", q, re.I):
+        if guard.SIU_TALK.search(q):  # only a manager reaches here; guard.before declined the rest
             return siu(claim)
     intent, d = cached_route(q, claim_no, garage_id)
     if letter:  # a written authorisation covers the status and the payable amount, nothing else (manual 9.5)
@@ -398,6 +400,8 @@ PAGE = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "page.html"
 @app.post("/ask")
 def ask(req: Ask):
     q = re.sub(r"\s+", " ", req.question).strip()[:2000]
+    staff = DESK.one("SELECT role FROM staff WHERE staff_id = ?", req.user.id) if req.user.id else None
+    req.user = User(id=req.user.id, role=guard.verified_role(req.user.id, req.user.role, staff and staff["role"]))
     talk = TALKS.setdefault((req.user.id, req.conversation_id), {}) if req.conversation_id else {}
     key = (q.lower(), req.user.id, req.user.role, talk.get("claim_no"))
     if key in CACHE:
