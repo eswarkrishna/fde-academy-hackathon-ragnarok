@@ -8,7 +8,7 @@ It answers questions from LaneSure's customers and claims staff, names the claus
 |---|---|
 | Live assistant | https://fde-academy-hackathon-ragnarok-jgjt.onrender.com (questions go to `POST /ask`) |
 | Video walkthrough | Not recorded yet. The link goes here |
-| Team | eswarkrishna (solo) |
+| Team | See [TEAM.md](TEAM.md) |
 
 ## What it does
 
