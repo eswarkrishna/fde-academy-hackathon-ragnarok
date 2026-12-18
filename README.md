@@ -63,7 +63,7 @@ Open http://localhost:8000 in Chrome or Edge for a page where you can type or sp
 |---|---|
 | RAGnarök scenarios, on the live URL ([SCORECARD.md](SCORECARD.md)) | 110 of 110 checked, plus voice |
 | The same, run locally with no language model at all | 96 of 110 |
-| Our reworded questions that need no model, `python eval/reworded.py` | 49 of 49 |
+| Our reworded questions, `python eval/reworded.py` | 71 of 71 |
 | Approved amounts reproduced, `python eval/check_tools.py` | 815 of 815 |
 | Deciding clause in the top 5, `python eval/retrieval.py` | 34 of 40 |
 
@@ -71,7 +71,7 @@ The details are in [EVALUATION.md](EVALUATION.md), the product brief in [PRD.md]
 
 ## Built with
 
-- **Models:** Groq's free tier (gpt-oss-120b, qwen3.8-27b), then Google's (gemini-3.5-flash-lite, gemini-3.1-flash-lite), then gpt-oss-20b on Groq, with OpenRouter as an optional last step. bge-small runs locally for search.
+- **Models:** Google's free tier (gemini-3.5-flash-lite, gemini-3.1-flash-lite), then Groq's (gpt-oss-120b, qwen3.8-27b, gpt-oss-20b), with OpenRouter as an optional last step. bge-small runs locally for search.
 - **Libraries:** FastAPI, pdfplumber, openpyxl, RapidOCR, rank-bm25, fastembed, openai.
 - **Offline:** faster-whisper for the recording.
 - **AI coding tool:** Claude Code wrote the code, read the scans and drafted these documents.

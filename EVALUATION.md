@@ -35,7 +35,7 @@ These questions were written by the same people who built the search, so they ar
 
 ## Your own tests
 
-- `python eval/reworded.py`: 67 reworded questions, mostly about other claims, garages and dates. All 49 that need no model pass. The last run with a model, on Gemini alone, passed 56 of the 57 that existed then: it missed that Engine Protect has no rupee limit. Expected values come from the database or a named clause. Failures here were used to fix the assistant, so this is a regression test and not an unseen one.
+- `python eval/reworded.py`: 71 reworded questions, mostly about other claims, garages and dates. All 71 pass, run on Gemini alone. Expected values come from the database or a named clause. Failures here were used to fix the assistant, so this is a regression test and not an unseen one.
 - `python eval/check_tools.py`: every approved amount in the database (815 of 815 to the rupee) and 23 spot checks of rules on a date.
 
 ## One improvement you measured
@@ -51,6 +51,8 @@ These questions were written by the same people who built the search, so they ar
 - A question about a fax on any claim was answered from the one unreadable fax. The fax is now tied to the claim in its header.
 - A customer who asked about "my neighbour's claim" without a claim number was given their own payment. It is now declined, and it is in the reworded tests.
 - "What was the cause of this claim?" was answered with the claim's status, because no tool read the plain facts on a record. One now covers cause, dates, garage, car, parts and more.
+- Asked whether Engine Protect has an upper limit, some models trusted the manual's ₹50,000 over the policy wording, and some found no answer. Each extract now carries its authority, and the two Gemini models, which got 12 of 12 such questions right after the rule was made explicit, come first in the chain.
+- "What can an executive approve this month?" was read as a follow-up to the last claim, because of the word "this". It no longer is.
 - With back-to-back questions the free models hit their per-minute limits and the app fell back too early. It now waits for the first one to free up.
 
 ## Anything else you measured
