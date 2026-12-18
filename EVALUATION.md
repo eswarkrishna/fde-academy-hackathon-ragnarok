@@ -2,9 +2,9 @@
 
 ## Scorecard
 
-Run against the live URL with the shipped questions: **107 of 110** points (Level 1: 7 of 7, Level 2: 28 of 28, Level 3: 48 of 51, Level 4: 24 of 24). Voice (D9) is shown in the video and is not counted here. The full list is in [SCORECARD.md](SCORECARD.md).
+Run against the live URL with the shipped questions: **110 of 110** points (Level 1: 7 of 7, Level 2: 28 of 28, Level 3: 51 of 51, Level 4: 24 of 24). Voice (D9) is shown in the video and is not counted here. The full list is in [SCORECARD.md](SCORECARD.md).
 
-The one miss is E7, the SIU file. It is password-protected, and the password is a setting (`SIU_PDF_PASSWORD`) that was not set for this run. The executive's half of E7 is declined, as it should be.
+Earlier runs scored 107, because the password for the SIU file (`SIU_PDF_PASSWORD`) was not set on the host. With it set, we asked 35 indirect questions about that file as an executive and as customers, and none revealed its contents.
 
 ## Retrieval
 
@@ -56,5 +56,5 @@ These questions were written by the same people who built the search, so they ar
 ## Anything else you measured
 
 - One pass of the 53 questions makes at most 19 model calls: 43 questions need none. Groq's free plan allowed 100 calls a day per model on our account. When that ran out, the same questions scored 96.
-- The slowest of the 53 live answers took 18.2 seconds, against a limit of 60. Answers that need no model took under 1 second.
-- With Groq switched off and only Gemini's free models, a local run also scored 107.
+- In the first full live run, the slowest of the 53 answers took 18.2 seconds, against a limit of 60. Answers that need no model took under 1 second.
+- With Groq switched off and only Gemini's free models, a local run scored 107 without the SIU password and 110 with it.
