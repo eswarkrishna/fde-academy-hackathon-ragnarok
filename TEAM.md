@@ -4,4 +4,8 @@ Solo entry.
 
 | Person | GitHub handle | What they built |
 |---|---|---|
-| neo | eswarkrishna | Everything, with Claude Code as the AI coding tool |
+| Eswara Krishna | Manager | Everything, with Claude Code as the AI coding tool |
+|Mohit Soni | Business Analyst  |  |
+| HarshDeep Mehta |  |  |
+| Vishal Karthik  |  | |
+| Rahul Nair |  |  |
