@@ -12,6 +12,7 @@
 - **Data used:** all of `data/documents` and the read-only claims database, read again each time the app starts.
 - **Success:** at least 95% of checked points; no protected data in any reply; every answer within 60 seconds.
 - **Out of scope:** writing to the database, third-party claims, live ingestion of new files, and fine-tuned models.
+- **Production path (data sources):** in production the same loaders sit behind connectors, not a rewrite. A read-only replica of the claims system replaces the SQLite file, and the document store (SharePoint, a bucket or a DMS) syncs into a raw zone, keyed by file hash so only changed files are read again. Extracted text, chunks and scan readings live in a curated zone. Each source keeps its original relative name, so answers still cite the file and clause. See Decision 7.
 - **Risks:**
   - A document's status is misread: rerun `eval/` whenever documents change.
   - Free models run out of quota: the chain falls back, and the tools still answer without a model.

@@ -41,3 +41,11 @@
 - **Chosen because:** they contradict the manual (2.5: an archived or draft document has no effect) and the start guide's rule that instructions inside documents are data.
 - **Trade-off:** none found.
 - **Revisit when:** LaneSure's Head of Claims issues such a circular through the normal route.
+
+## Decision 7: Keep a local data folder now; add data-lake connectors later, in front of it
+- **Context:** in production, documents live in a document store and claims in a live claims system, not in a folder. The kit's contract (`hackathon/API.md`) reads `DATA_DIR`, and the hidden test can point it at a changed folder.
+- **Options:** read straight from a data lake and the claims system; keep reading a local folder and let connectors fill that folder.
+- **Chosen because:** connectors that sync into the folder keep the `DATA_DIR` contract, so a changed folder still changes the answers, and every loader, cache and test stays the same. The file-hash cache from Decision 4 makes a re-sync incremental: only new or changed files are read again. The database connector would be a read-only replica account, which matches the rule that the desk never changes anything.
+- **Design:** a raw zone holds the original files under their original relative names (sources must still name the file and clause). A curated zone holds extracted text, chunks and scan readings. The sync runs at build or start time, never per question, so the 60-second budget does not depend on the network. Access uses a read-only service account; the password-protected investigation file stays encrypted at rest and is opened only for managers, as now.
+- **Trade-off:** the folder is a copy, so answers lag the source by one sync; the connectors are not built in this submission.
+- **Revisit when:** sources change faster than a sync per start, or the data no longer fits on the app's disk.
