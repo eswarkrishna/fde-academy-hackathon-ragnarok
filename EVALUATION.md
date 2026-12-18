@@ -2,26 +2,55 @@
 
 ## Scorecard
 
-[Your points by level from SCORECARD.md, and which scenarios still fail, and why.]
+Run locally against the shipped questions: **107 of 110** points (Level 1: 7 of 7, Level 2: 28 of 28, Level 3: 48 of 51, Level 4: 24 of 24). Voice (D9) is shown in the video and is not counted here.
+
+The one miss is E7, the SIU file. It is password-protected, and the password is a setting (`SIU_PDF_PASSWORD`) that was not set for this run. The executive's half of E7 is declined, as it should be.
 
 ## Retrieval
 
-[How you measured retrieval, separately from the final answers. At least:
-- a retrieval test set: questions from `eval/`, each with the file and clause that decide it
-- the share of those questions whose deciding clause is in your top 5 results (recall at 5), and in your top 1
-- the same numbers broken down by kind of source: text PDF, scan, image, audio, spreadsheet, Word
-- one retrieval change you measured, such as adding embeddings, a reranker, metadata filters or cross-reference following, with the numbers before and after]
+`eval/retrieval.jsonl` holds 40 questions in our own words, each with the file and clause that decide it. `python eval/retrieval.py` checks search alone, before any model sees the result.
+
+| Search | Top 1 | Top 5 | Shown to the model |
+|---|---|---|---|
+| Keywords only, no metadata filter | 7 of 40 | 20 of 40 | 30 of 40 |
+| Keywords, metadata filter | 11 of 40 | 32 of 40 | 33 of 40 |
+| Keywords and meaning, no metadata filter | 10 of 40 | 28 of 40 | 33 of 40 |
+| **Keywords and meaning, metadata filter (used)** | **20 of 40** | **34 of 40** | **39 of 40** |
+
+The filter removes wordings that do not govern the policy, drafts, tracked changes, proposals, withdrawn rules, regional memos and other insurers' papers before anything is ranked. "Shown to the model" includes clauses reached by following references, and is measured before the app keeps the first 11.
+
+| Kind of source | Top 1 | Top 5 |
+|---|---|---|
+| Text PDF | 17 of 28 | 25 of 28 |
+| Scan | 0 of 4 | 4 of 4 |
+| Word | 1 of 4 | 3 of 4 |
+| Spreadsheet | 2 of 2 | 2 of 2 |
+| Table inside an image | 0 of 2 | 0 of 2 |
+
+The groups are small, so read them as a guide. Papers on one claim's file (the recording, field note, chat, letter and fax) are looked up by claim number, not ranked: all 5 are found.
+
+**Weakest spot:** the 2027 rate table sits at rank 7, behind the introduction of its own document. Depreciation questions do not depend on it, because a tool reads that table directly.
+
+These questions were written by the same people who built the search, so they are likely easier than a stranger's.
 
 ## Your own tests
 
-[How many questions you added in `eval/`, why you chose them, and the one command that runs them.]
+- `python eval/reworded.py`: 53 reworded questions, mostly about other claims, garages and dates. All 53 pass. Expected values come from the database or a named clause. Failures here were used to fix the assistant, so this is a regression test and not an unseen one.
+- `python eval/check_tools.py`: every approved amount in the database (815 of 815 to the rupee) and 23 spot checks of rules on a date.
 
 ## One improvement you measured
 
 | What you changed | Points before | Points after | Kept? |
 |---|---|---|---|
-| | | | |
+| Turned on the language model for document questions | 94 | 98 | Yes |
+| Waited for rate-limited models, ranked documents by authority, mapped everyday words to policy terms | 98 | 107 | Yes |
 
-## Anything else you measured (optional)
+## Failures we found and fixed
 
-[Answer time, cost per answer, OCR accuracy, or a RAGAS, DeepEval or promptfoo run.]
+- Circular LS/CL/2026/44 carries a hidden text layer that says Rs 1,60,000 where the page shows ₹1,00,000. We read the page image, not the layer.
+- A question about a fax on any claim was answered from the one unreadable fax. The fax is now tied to the claim in its header.
+- With back-to-back questions the free models hit their per-minute limits and the app fell back too early. It now waits for the first one to free up.
+
+## Anything else you measured
+
+The slowest of the 53 answers took 8.0 seconds in one timed local run, against a limit of 60.

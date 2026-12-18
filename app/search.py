@@ -67,7 +67,8 @@ class Index:
     def search(self, question, start, today, k=8, informal=False, addendum_from=None):
         question = expand(re.sub(r"(?i)\b(LS-PC|CL)-[\d-]+\b", " ", question))  # a record number says nothing about the rule
         ok = [i for i, c in enumerate(self.chunks) if self.allowed(c, start, today, informal)
-              and (c.doc_type != "rate_addendum" or (addendum_from and start >= addendum_from))]
+              and (c.doc_type != "rate_addendum" or (addendum_from and start >= addendum_from))
+              and not (c.doc_type == "wording" and c.locator == "Schedule A" and addendum_from and start >= addendum_from)]  # replaced by the addendum
         kw = self.bm25.get_scores(words(question))
         score = {}
         for rank, i in enumerate(sorted(ok, key=lambda i: -kw[i])[:40]):

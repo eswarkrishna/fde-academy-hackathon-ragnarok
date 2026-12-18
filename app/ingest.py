@@ -352,7 +352,8 @@ def read_file(path):
     text = re.sub(r"(?<!\d)\d{4}[ -]?\d{4}[ -]?(\d{4})(?!\d)", r"ending \1", text)  # an Aadhaar number never enters the index (manual 9.4)
     meta = {**classify(path, text), "kind": kind}
     if not readable:
-        return [Chunk(name, "page 1", "This document could not be read.", **{**meta, "status": "unreadable"})]
+        named = " ".join(sorted(set(re.findall(r"CL-\d\d-\d{7}", text))))  # the header may still say which claim it is about
+        return [Chunk(name, "page 1", f"This document could not be read. {named}".strip(), **{**meta, "status": "unreadable"})]
     t = meta["doc_type"]
     if ext == ".xlsx":
         return xlsx_chunks(name, path, meta)

@@ -28,3 +28,13 @@
 {"question": "Can customers sign the discharge voucher on their phone?", "policy_start": "2026-12-18", "file": "Circular_LS-CL-2026-05", "clause": "paragraph 1"}
 {"question": "What is the plastic depreciation rate for a policy starting in February 2027?", "policy_start": "2027-02-01", "file": "Rate_Card_Addendum", "clause": "paragraph 3"}
 {"question": "Who keeps the wreck after a total loss?", "policy_start": "2026-12-18", "file": "Motor_Claims_Manual", "clause": "section 15.1"}
+{"question": "Heavy rain damaged a car in Kolhapur on 25 November 2026. How many days did the customer have to report it?", "policy_start": "2026-05-10", "file": "LS-CL-2026-41", "clause": "paragraph 2"}
+{"question": "Can a small rain-damage claim from Satara in late November 2026 be settled on photos?", "policy_start": "2026-05-10", "file": "LS-CL-2026-41", "clause": "paragraph 3"}
+{"question": "What can an executive in Region West-3 approve on a flood claim this month?", "policy_start": "2026-12-18", "file": "LS-CL-2026-44", "clause": "paragraph 2"}
+{"question": "Does the new flood approval limit for Pune cover claims that came in before the circular?", "policy_start": "2026-12-18", "file": "LS-CL-2026-44", "clause": "paragraph 4"}
+{"question": "What fibreglass depreciation applies to policies from 1 January 2027?", "policy_start": "2027-01-01", "file": "Rate_Card_Addendum", "clause": "paragraph 3"}
+{"question": "How much of a customer's phone number may an executive read out?", "policy_start": "2026-12-18", "file": "04_Claims_Desk_SOP", "clause": "section 2"}
+{"question": "What payable amount can a Claims Manager approve?", "policy_start": "2026-12-18", "file": "04_Claims_Desk_SOP", "clause": "section 5"}
+{"question": "What does each claim status mean?", "policy_start": "2026-12-18", "file": "04_Claims_Desk_SOP", "clause": "section 9"}
+{"question": "What is the base labour rate for wheel alignment?", "policy_start": "2026-12-18", "file": "26_Labour_Rate_Card", "clause": "sheet Rates_2026"}
+{"question": "What multiplier applies to labour in a tier 3 city?", "policy_start": "2026-12-18", "file": "26_Labour_Rate_Card", "clause": "sheet Multipliers"}

@@ -1,35 +1,49 @@
-# [Your project name]
+# RAGnarok claims desk assistant
 
 **Built at FDE Academy Hackathon RAGnarök** · FDE Academy Founding Summit, Goa · 18 to 19 December 2026 · Hiring partner: Algoleap
 
-> Before you build, read [hackathon/START_HERE.md](hackathon/START_HERE.md). Then replace every line in square brackets with your own words.
-
-[One sentence: what your assistant does, and for whom.]
+It answers questions from LaneSure's customers and claims staff, names the clause behind every answer, and declines what it must.
 
 | | |
 |---|---|
-| Live assistant | [https://YOUR-URL/ask, and https://YOUR-URL/docs to try it] |
-| Video walkthrough | [link, 8 to 10 minutes, see hackathon/VIDEO.md] |
-| Team | [name and GitHub handle for each person] |
+| Live assistant | Not deployed yet. The URL goes here |
+| Video walkthrough | Not recorded yet. The link goes here |
+| Team | eswarkrishna (solo) |
 
 ## What it does
 
-- [The three things you are proudest of, each with one question it answers well]
+- **Works out payouts exactly.** "How much will LaneSure pay on my claim CL-26-0001231?" It reproduces all 815 approved amounts in the database to the rupee.
+- **Finds the rule in force on a date.** "Could a customer get cashless repair at garage G-185 on 20 August 2026?" It follows circulars, bulletins and endorsements, including the ones that were withdrawn or only proposed.
+- **Protects people's data in code, not in a prompt.** "How much was paid on my neighbour's claim?" It declines, and it masks phone numbers and ID numbers by role.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    A["Your assistant<br/>POST /ask"]
-    C([Customer]) --> A
-    E([Claims executive]) --> A
-    M([Claims manager]) --> A
-    A --> D[("LaneSure documents")]
-    A --> B[("Claims database<br/>read-only")]
-    A --> L["Free AI model"]
+    Q["POST /ask"] --> G1["Guard: role, ownership,<br/>actions, legal advice"]
+    G1 --> R["Router: clear wordings in code,<br/>the rest by a free model"]
+    R --> T["Tools: payout, approver, deadlines,<br/>garages, labour, counts"]
+    R --> S["Search: metadata filter, then<br/>keywords and meaning, then references"]
+    T --> D[("Claims database<br/>read-only")]
+    T --> U["Rules parsed<br/>from the documents"]
+    S --> C[("Clause-level chunks")]
+    U --> C
+    S --> L["Free model words the answer<br/>from numbered extracts"]
+    T --> G2["Guard: masking, sources"]
+    L --> G2
+    G2 --> A["answer, value, sources, refused"]
 ```
 
-[Redraw this diagram to show your own design: how you search the documents, query the database, check who may see what, and work out amounts.]
+| File | What it holds |
+|---|---|
+| `app/ingest.py` | Reads each kind of file into clause-level chunks with type, version, dates, status and region |
+| `app/rules.py` | Turns those chunks into rates, limits and dates. No rate or limit from a document is typed into the code |
+| `app/desk.py`, `app/more.py` | The tools: payouts, approvers, surveys, towing, garages, complaints, counts |
+| `app/search.py` | Finds the clauses that decide a question |
+| `app/guard.py` | Who may see what, before and after an answer |
+| `app/llm.py` | The chain of free models, with rate-limit handling |
+| `offline/` | Checked readings of the scans, photographs and recording, keyed by file hash |
+| `eval/` | Our own tests |
 
 ## Run it on your laptop
 
@@ -39,20 +53,24 @@ cp app/.env.example app/.env        # then paste your keys into app/.env
 python app/app.py                   # serves http://localhost:8000/ask
 ```
 
-[Change these lines if your start command is different. The judges run exactly what is written here.]
-
 ## Results
 
 | Test | Result |
 |---|---|
-| RAGnarök scenarios, from [SCORECARD.md](SCORECARD.md) | [points] of 110 checked, plus voice |
-| Your own tests in `eval/` | [result] |
+| RAGnarök scenarios, run locally | 107 of 110 checked, plus voice |
+| The same, with no language model at all | 94 of 110 |
+| Our reworded questions, `python eval/reworded.py` | 53 of 53 |
+| Approved amounts reproduced, `python eval/check_tools.py` | 815 of 815 |
+| Deciding clause in the top 5, `python eval/retrieval.py` | 34 of 40 |
 
 The details are in [EVALUATION.md](EVALUATION.md), the product brief in [PRD.md](PRD.md) and the key decisions in [DECISIONS.md](DECISIONS.md).
 
 ## Built with
 
-[Models, libraries, the cloud you deployed on, and the AI coding tools you used.]
+- **Models:** Groq's free tier (gpt-oss-120b, then qwen3.8-27b, then gpt-oss-20b), with OpenRouter as an optional fallback. bge-small runs locally for search.
+- **Libraries:** FastAPI, pdfplumber, openpyxl, RapidOCR, rank-bm25, fastembed, openai.
+- **Offline:** faster-whisper for the recording.
+- **AI coding tool:** Claude Code wrote the code, read the scans and drafted these documents.
 
 ---
 

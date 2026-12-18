@@ -203,7 +203,10 @@ def from_documents(q, user, d):
     cited = [found[int(n) - 1] for n in r.get("sources") or [] if str(n).isdigit() and 0 < int(n) <= len(found)]
     if not cited:
         return reply(NOT_FOUND, "not_found")
-    return reply(r.get("answer"), r.get("value"), [c.source for c in cited if c.status != "informal"] or [cited[0].source])
+    value = r.get("value")
+    if isinstance(value, str) and re.fullmatch(r"(?:₹|Rs\.?|INR)\s?[\d,]+", value.strip()):
+        value = int(re.sub(r"\D", "", value))  # amounts go out as numbers, as the contract asks
+    return reply(r.get("answer"), value, [c.source for c in cited if c.status != "informal"] or [cited[0].source])
 
 
 def from_claim_file(q, claim):
@@ -211,9 +214,8 @@ def from_claim_file(q, claim):
     files = DESK.claim_file(claim["claim_no"])
     asked = {"fax": "fax", "letter": "letter", "chat": "chat", "odometer": "field_note", "field note": "field_note", "call": "recording", "recording": "recording"}
     want = [kind for word, kind in asked.items() if re.search(rf"\b{word}", q, re.I)]
-    files = [c for c in files if c.doc_type in want] or files
-    if "fax" in want and not files:
-        files = [c for c in CHUNKS if c.doc_type == "fax" and c.status == "unreadable"]
+    if want:
+        files = [c for c in files if c.doc_type in want]
     if not files:
         return reply(f"I can't find that on the file of claim {claim['claim_no']}.", "not_found")
     if all(c.status == "unreadable" for c in files):
