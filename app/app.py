@@ -19,6 +19,7 @@ if os.path.exists(os.path.join(HERE, ".env")):  # a variable already set wins, s
             os.environ.setdefault(_key.strip(), _val.strip())
 
 from fastapi import FastAPI  # noqa: E402
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel  # noqa: E402
 
 import guard  # noqa: E402
@@ -267,12 +268,16 @@ def answer(q, user, talk):
     g = re.search(r"\bG-?\s?(\d{3})\b", q, re.I)
     garage_id = f"G-{g.group(1)}" if g else None
     policy = re.search(r"LS-PC-\d\d-\d{6}", q, re.I)
+    other = guard.SOMEONE_ELSE.search(q) if customer and not claim_no and not policy else None
+    if other and not (talk.get("claim_no") and re.match(r"(?i)(his|her|their)\b", other.group(0))):  # "his claim" may mean the authorised one just discussed
+        return guard.refuse("I can only discuss a claim with its policyholder, or with a person the policyholder has authorised in writing. "
+                            "If you are authorised, give me the claim number.")
     if policy and customer:
         p = DESK.one("SELECT customer_id FROM policies WHERE policy_no = ?", policy.group(0).upper())
         if not p or p["customer_id"] != user.id:
             return guard.refuse("I can only discuss a policy with its policyholder.")
     follow_up = not claim_no and not garage_id and talk.get("claim_no") and len(q.split()) <= 14 and \
-        re.search(r"\b(it|its|that|this|the (?:claim|amount)|uska|iska)\b|^(and|aur|also|so)\b", q, re.I)
+        re.search(r"\b(it|its|that|this|(?:the|his|her|their) (?:claim|amount)|uska|iska)\b|^(and|aur|also|so)\b", q, re.I)
     if follow_up:
         claim_no = talk["claim_no"]
     claim, letter = None, None
@@ -359,6 +364,9 @@ def answer(q, user, talk):
     return from_documents(q, user, d)
 
 
+PAGE = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "page.html"), encoding="utf-8").read()
+
+
 @app.post("/ask")
 def ask(req: Ask):
     q = re.sub(r"\s+", " ", req.question).strip()[:2000]
@@ -378,8 +386,13 @@ def ask(req: Ask):
     return out
 
 
-@app.get("/")
+@app.get("/", response_class=HTMLResponse)
 def home():
+    return PAGE
+
+
+@app.get("/health")
+def health():
     return {"service": "LaneSure claims desk assistant", "ask": "POST /ask", "try": "/docs", "chunks": len(CHUNKS)}
 
 

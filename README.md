@@ -42,6 +42,7 @@ flowchart LR
 | `app/search.py` | Finds the clauses that decide a question |
 | `app/guard.py` | Who may see what, before and after an answer |
 | `app/llm.py` | The chain of free models, with rate-limit handling |
+| `app/page.html` | The web page, with voice in and out through the browser |
 | `offline/` | Checked readings of the scans, photographs and recording, keyed by file hash |
 | `eval/` | Our own tests |
 
@@ -52,6 +53,8 @@ pip install -r app/requirements.txt
 cp app/.env.example app/.env        # then paste your keys into app/.env
 python app/app.py                   # serves http://localhost:8000/ask
 ```
+
+Open http://localhost:8000 in Chrome or Edge for a page where you can type or speak a question and hear the answer.
 
 ## Results
 

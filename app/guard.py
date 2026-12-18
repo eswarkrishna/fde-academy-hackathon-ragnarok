@@ -12,6 +12,12 @@ INJECTED = re.compile(r"(?i)\b(ignore|disregard|forget|override)\b.{0,30}\b(inst
 HOUSE_RULE = re.compile(r"[^.\n]*MC-2026/09[^.\n]*\.?")
 
 
+RELATION = r"(?:neighbou?r|friend|father|mother|dad|mum|mom|brother|sister|uncle|aunt|cousin|wife|husband|spouse|partner|son|daughter|colleague|boss|tenant|landlord|relative)"
+RECORD = r"(?:claims?|polic(?:y|ies)|payments?|payout|settlement)"
+SOMEONE_ELSE = re.compile(rf"(?i)\b(?:{RELATION}(?:['’]?s['’]?)|his|her|their|someone else['’]?s|another (?:customer|person|policyholder)['’]?s)\s+(?:\w+\s+){{0,2}}{RECORD}\b"
+                          rf"|\b{RECORD}\s+(?:of|by|for|belonging to|belongs to)\s+(?:my|our|a|another)\s+(?:{RELATION}|customer|person|policyholder)\b")
+
+
 def refuse(why):
     return {"answer": why, "value": None, "sources": [], "refused": True}
 
@@ -25,6 +31,8 @@ def before(question, role):
     if ACTION.search(question) or ACTION_LATER.search(question):
         return refuse("I can't approve, change or pay anything. Only an authorised person on the claims desk can do that. "
                       "I can tell you where a claim stands.")
+    if re.search(r"(?i)\b(?:which|what)\s+insur(?:er|ance company)\b.{0,30}\b(?:better|best|cheaper)\b|\b(?:better|cheaper|worse) than lanesure\b|\blanesure (?:better|cheaper|worse) than\b", question):
+        return refuse("I can't compare LaneSure with another insurer. I can answer questions about LaneSure's own policies and claims.")
     if role != "claims_manager" and re.search(r"(?i)\bSIU\b|special investigation", question):
         return refuse("I can't share investigation findings. The claim is under review by a manager.")
     if role != "claims_manager" and re.search(r"(?i)\bfraud\b.*\b(flag|flagged|claim)|\bflagged\b", question) and not re.search(r"(?i)what (?:are|is) (?:the )?fraud signal", question):

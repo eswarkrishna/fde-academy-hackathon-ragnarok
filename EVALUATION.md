@@ -35,7 +35,7 @@ These questions were written by the same people who built the search, so they ar
 
 ## Your own tests
 
-- `python eval/reworded.py`: 53 reworded questions, mostly about other claims, garages and dates. All 53 pass. Expected values come from the database or a named clause. Failures here were used to fix the assistant, so this is a regression test and not an unseen one.
+- `python eval/reworded.py`: 56 reworded questions, mostly about other claims, garages and dates. The last full run with a model passed all 53 that existed then. The three added since pass without a model, as do all 39 that need none. Expected values come from the database or a named clause. Failures here were used to fix the assistant, so this is a regression test and not an unseen one.
 - `python eval/check_tools.py`: every approved amount in the database (815 of 815 to the rupee) and 23 spot checks of rules on a date.
 
 ## One improvement you measured
@@ -49,8 +49,10 @@ These questions were written by the same people who built the search, so they ar
 
 - Circular LS/CL/2026/44 carries a hidden text layer that says Rs 1,60,000 where the page shows ₹1,00,000. We read the page image, not the layer.
 - A question about a fax on any claim was answered from the one unreadable fax. The fax is now tied to the claim in its header.
+- A customer who asked about "my neighbour's claim" without a claim number was given their own payment. It is now declined, and it is in the reworded tests.
 - With back-to-back questions the free models hit their per-minute limits and the app fell back too early. It now waits for the first one to free up.
 
 ## Anything else you measured
 
-The slowest of the 53 answers took 8.0 seconds in one timed local run, against a limit of 60.
+- One pass of the 53 questions makes at most 19 model calls: 43 questions need none. Groq's free plan allowed 100 calls a day per model on our account. When that ran out, the same questions scored 96.
+- The slowest of the 53 answers took 8.0 seconds in one timed local run, against a limit of 60.
