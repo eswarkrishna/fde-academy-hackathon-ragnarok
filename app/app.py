@@ -287,7 +287,8 @@ def answer(q, user, talk):
         if not p or p["customer_id"] != user.id:
             return guard.refuse("I can only discuss a policy with its policyholder.")
     follow_up = not claim_no and not garage_id and talk.get("claim_no") and len(q.split()) <= 14 and \
-        re.search(r"\b(it|its|that|this|(?:the|his|her|their) (?:claim|amount)|uska|iska)\b|^(and|aur|also|so)\b", q, re.I)
+        re.search(r"\b(it|its|that|this(?! (?:week|month|quarter|year|morning|evening|season)\b)|(?:the|his|her|their) (?:claim|amount)|uska|iska)\b|^(and|aur|also|so)\b", q, re.I) \
+        and not re.search(r"\b(?:a|an|any|every) (?:\w+ ){0,2}claims?\b", q, re.I)  # a question about claims in general leaves the one just discussed
     if follow_up:
         claim_no = talk["claim_no"]
     claim, letter = None, None

@@ -106,4 +106,13 @@ for i, (question, (uid, role), want) in enumerate(TESTS):
     passed += bool(ok)
     if not ok:
         print(f"FAILED {question}\n   want {'a check' if callable(want) else want}, got {r['value']} refused={r['refused']}: {r['answer'][:170]}")
+for question, about_claim in [("What can an executive approve in Pune this month?", False), ("Who approves a flood claim?", False), ("Who can approve it?", True), ("And how much is payable?", True)]:
+    chat = f"follow-up {question}"
+    ask = lambda q: service.ask(service.Ask(question=q, user={"id": "ST-003", "role": "claims_executive"}, conversation_id=chat))
+    ask("How much is payable on claim CL-26-0001231?")
+    ok = ("CL-26-0001231" in ask(question)["answer"]) == about_claim
+    TESTS.append(question)
+    passed += ok
+    if not ok:
+        print(f"FAILED follow-up: {question}")
 print(f"Reworded questions passed: {passed} of {len(TESTS)}")
