@@ -26,7 +26,7 @@ from pydantic import BaseModel  # noqa: E402
 import guard  # noqa: E402
 import llm  # noqa: E402
 from ingest import DATE, iso, load  # noqa: E402
-from more import MATERIALS, STATUSES, FullDesk  # noqa: E402
+from more import MATERIALS, STATUSES, FullDesk, facts_asked  # noqa: E402
 from rules import Rules  # noqa: E402
 from search import Index  # noqa: E402
 
@@ -52,7 +52,8 @@ ROUTE_PROMPT = """You route questions for a motor insurer's claims desk. Today i
  "filters": {{"status": null, "city": null, "cause": null, "mode": null, "from": null, "to": null}}}}
 Intents: status (where one claim stands), payable (amount LaneSure owes or will pay on one claim), paid (what was already paid), approver (who
 may approve one claim), on_time (was one claim reported in time), survey_needed (physical survey or photographs for one claim), referral (must
-one claim go to a manager), contact (policyholder's phone, email or name), remarks (surveyor's remarks), complaint (deadline for a complaint on
+one claim go to a manager), contact (policyholder's phone, email or name), record (plain facts on one claim's record: cause,
+dates, city, garage, car, estimate, parts, add-ons, surveyor, why it was rejected, who approved it), remarks (surveyor's remarks), complaint (deadline for a complaint on
 one claim), claim_file (anything written in a letter, field note, chat, call or fax on one claim), count (how many claims), garage (is a garage
 cashless on a date), labour (labour rate; operation is one of {operations}), towing (towing reimbursement limit), photo_limit (estimate limit for
 photo assessment), document (any other question about policy terms, covers, procedures or rules, and any question about what
@@ -70,7 +71,7 @@ Reply with JSON only: {{"found": true, "answer": "one to three plain sentences, 
 "value": "the short answer alone, always in English: yes or no for a yes/no question, a number for rupees, a rate like 40%, a period like 48 hours, or null when
 there is no short answer", "sources": [numbers of the extracts that decide the answer, the deciding one first]}}"""
 
-INTENTS = ["status", "payable", "paid", "approver", "on_time", "survey_needed", "referral", "contact", "remarks", "complaint", "claim_file",
+INTENTS = ["record", "status", "payable", "paid", "approver", "on_time", "survey_needed", "referral", "contact", "remarks", "complaint", "claim_file",
            "count", "garage", "labour", "towing", "photo_limit", "document", "out_of_scope"]
 
 # Clear wordings are routed here without a model call. Everything else goes to the model, with these as the fallback.
@@ -126,8 +127,14 @@ def route(q, claim_no, garage_id):
     if garage_id:
         op = find_operation(low)
         return ("labour", {**d, "operation": op}, True) if op and re.search(r"rate|labour|charge|cost|paint", low) else ("garage", d, True)
+    mine = re.search(r"\b(?:my|this|that) (?:\w+ )?claim\b", low)
+    if not claim_no and mine and facts_asked(low) and not re.search(r"\b(can|may|should|must|if)\b", low):
+        return "record", d, True
     if claim_no:
         for intent, pattern in CLAIM_PATTERNS:
+            if intent in ("approver", "on_time", "paid", "payable", "status") and facts_asked(low) \
+                    and not re.search(r"\b(payable|owe|on time|in time|late|status|limit|can|may|should|must)\b", low):
+                return "record", d, True
             if re.search(pattern, low):
                 return intent, d, True
         return "status", d, False
@@ -314,7 +321,7 @@ def answer(q, user, talk):
                 return reply(f"You have {len(mine)} claims on record.", len(mine), ["database: claims, policies"])
         if intent != "remarks" or not claim:
             return guard.refuse("I can share details of your own policies and claims only.")
-    needs_claim = {"status", "payable", "paid", "on_time", "survey_needed", "referral", "complaint", "claim_file", "my_claims", "remarks", "contact", "approver"}
+    needs_claim = {"record", "status", "payable", "paid", "on_time", "survey_needed", "referral", "complaint", "claim_file", "my_claims", "remarks", "contact", "approver"}
     if intent in ("on_time", "survey_needed", "referral", "complaint", "approver", "claim_file") and not claim \
             and not re.search(r"\b(my|this|that|the|his|her|their|mere|meri) (\w+ )?claim\b", q, re.I):
         intent = "document"  # a question about the rule, not about one claim
@@ -331,7 +338,7 @@ def answer(q, user, talk):
             else:
                 return reply("Which claim do you mean? Your " + ("open claims are " if still_open else "claims are ")
                              + ", ".join(f"{c['claim_no']} (loss on {c['loss_date']})" for c in listed) + ".", None, ["database: claims, policies"])
-        elif intent in ("my_claims", "remarks", "contact", "claim_file") or re.search(r"\b(this|that|the|his|her|their) claim\b", q, re.I):
+        elif intent in ("my_claims", "record", "remarks", "contact", "claim_file") or re.search(r"\b(this|that|the|his|her|their) claim\b", q, re.I):
             return reply("Which claim do you mean? Please give me the claim number.", None, [])
         else:
             intent = "document"
@@ -356,6 +363,8 @@ def answer(q, user, talk):
             return reply(**r)
     if intent == "count":
         return reply(**DESK.count({k: v for k, v in (d.get("filters") or {}).items() if v and v != "null"}))
+    if claim and intent == "record":
+        return reply(**DESK.record(claim, facts_asked(q.lower())))
     if claim:
         simple = {"status": DESK.status, "payable": DESK.payable, "paid": DESK.paid, "approver": DESK.approver, "on_time": DESK.on_time,
                   "survey_needed": DESK.survey_needed, "complaint": DESK.complaint_deadline, "remarks": DESK.remarks}

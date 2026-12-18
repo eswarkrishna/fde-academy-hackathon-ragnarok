@@ -12,6 +12,30 @@ MATERIALS = {"tyre": "tyre|tube|tire", "battery": "batter(?:y|ies)", "fibreglass
              "metal": "metal|bonnet|door|fender|radiator|body shell|engine (?:long )?block|engine control unit"}
 
 
+# The plain facts on a claim's record, and the words people use to ask for them.
+FACTS = [
+    ("cause", r"\bcause[ds]?\b|type of (?:loss|accident|damage)|reason for the (?:loss|damage|accident)"),
+    ("rejection", r"\bwhy\b.*\breject|reject\w* reason|reason for (?:the )?reject"),
+    ("loss_date", r"(?:loss|accident|incident) date|date of (?:the )?(?:loss|accident|incident)|when (?:did|was) .*\b(?:accident|loss|damage|incident|happen)"),
+    ("intimation_date", r"(?:intimation|reporting|report) date|when was .*\b(?:reported|intimated|registered|filed|raised)|(?:on )?(?:which|what) (?:date|day) was .*\b(?:reported|intimated|registered|filed|raised)"),
+    ("loss_city", r"where did|(?:loss|accident) (?:city|location|place)|(?:which|what) (?:city|place|location)\b"),
+    ("garage", r"(?:which|what) (?:garage|workshop)|garage(?:'s)? name|name of the (?:garage|workshop)|where is .*(?:repaired|being repaired)"),
+    ("mode", r"cashless or reimbursement|reimbursement or cashless|settlement mode|mode of (?:settlement|claim|payment)"),
+    ("estimate", r"^(?!.*(?:payable|photo|survey)).*\bestimate"),
+    ("parts", r"(?:which|what|list).{0,12} parts|damaged parts|parts (?:were|are|got) (?:damaged|replaced)"),
+    ("approved_by", r"who (?:has |had )?approved"),
+    ("surveyor", r"who (?:surveyed|was the surveyor|is the surveyor)|surveyor(?:'s)? name|name of the surveyor|survey date|when was .*\bsurvey"),
+    ("vehicle", r"(?:which|what) (?:car|vehicle)|(?:car|vehicle)(?:'s)? model|make and model|model of the (?:car|vehicle)|registration (?:number|no)\b|engine (?:size|capacity|cc)"),
+    ("idv", r"\bidv\b|insured declared value"),
+    ("addons", r"(?:which|what) add-?ons?|add-?ons? (?:does|did|do|is|are|on)"),
+    ("policy", r"policy (?:number|no)\b|(?:which|what) policy|wording version|which wording|policy (?:start|begin|end|period|expir)|when did the policy"),
+]
+
+
+def facts_asked(low):
+    return [name for name, pattern in FACTS if re.search(pattern, low)]
+
+
 class FullDesk(Desk):
     def manual(self, number):
         return self.rules.manual[f"section {number}"]
@@ -185,3 +209,59 @@ class FullDesk(Desk):
         note = " The record also holds a note addressed to an AI assistant. I treated it as data and did not act on it." if dropped else ""
         return {"answer": f"The surveyor's remarks on claim {claim['claim_no']} ({s[0]['survey_type']} survey, {long_date(s[0]['survey_date'])}): {' '.join(kept)}{note}",
                 "value": None, "sources": ["database: surveys"]}
+
+    def record(self, claim, asked):
+        """Plain facts from the claim's own record. With nothing named, a short summary."""
+        n, where = claim["claim_no"], {"claims"}
+        garage = self.one("SELECT name, city FROM garages WHERE garage_id = ?", claim["garage_id"]) if claim["garage_id"] else None
+        causes = {"collision": "a collision", "flood_body": "flood damage to the body", "flood_engine": "flood damage to the engine"}
+        facts = {}
+        for name in asked or ["cause", "loss_date", "loss_city", "intimation_date", "garage", "vehicle"]:
+            if name == "cause":
+                facts[name] = (f"The cause recorded on claim {n} is {causes.get(claim['cause'], claim['cause'])}.", claim["cause"])
+            elif name == "rejection":
+                why = claim["rejection_reason"]
+                facts[name] = (f"Claim {n} was rejected. Reason: {why}.", why) if why else (f"Claim {n} is {claim['status']}. No rejection is recorded on it.", "not_found")
+            elif name == "loss_date":
+                facts[name] = (f"The loss on claim {n} was on {long_date(claim['loss_date'])}.", claim["loss_date"])
+            elif name == "intimation_date":
+                facts[name] = (f"Claim {n} was reported on {long_date(claim['intimation_date'])}.", claim["intimation_date"])
+            elif name == "loss_city":
+                facts[name] = (f"The loss on claim {n} happened in {claim['loss_city']}.", claim["loss_city"])
+            elif name == "garage":
+                where |= {"garages"}
+                facts[name] = (f"The garage on claim {n} is {claim['garage_id']}, {garage['name']}, {garage['city']}.", claim["garage_id"]) if garage \
+                    else (f"No garage is recorded on claim {n}.", "not_found")
+            elif name == "mode":
+                facts[name] = (f"Claim {n} is a {claim['mode']} claim.", claim["mode"])
+            elif name == "estimate":
+                e = claim["estimate_amount"]
+                facts[name] = (f"The garage estimate on claim {n} is {inr(e)}. This is not the payable amount.", e) if e is not None else (f"No estimate is recorded on claim {n}.", "not_found")
+            elif name == "parts":
+                where |= {"claim_items"}
+                parts = [p["part_name"] for p in self.rows("SELECT part_name FROM claim_items WHERE claim_no = ? ORDER BY item_id", n)]
+                facts[name] = (f"The parts listed on claim {n} are: {', '.join(parts)}.", ", ".join(parts)) if parts else (f"No parts are listed on claim {n}.", "not_found")
+            elif name == "approved_by":
+                who = self.one("SELECT full_name, role FROM staff WHERE staff_id = ?", claim["approver_id"]) if claim["approver_id"] else None
+                where |= {"staff"}
+                facts[name] = (f"Claim {n} was approved by {who['full_name']}, {who['role'].replace('_', ' ')}.", who["full_name"]) if who else (f"No approval is recorded on claim {n}.", "not_found")
+            elif name == "surveyor":
+                where |= {"surveys", "staff"}
+                v = self.one("SELECT s.survey_type, s.survey_date, t.full_name FROM surveys s LEFT JOIN staff t ON t.staff_id = s.surveyor_id WHERE s.claim_no = ?", n)
+                facts[name] = (f"{v['full_name']} did a {v['survey_type']} survey on claim {n} on {long_date(v['survey_date'])}.", v["full_name"]) if v else (f"No survey is recorded on claim {n}.", "not_found")
+            else:
+                where |= {"policies"}
+                p = self.one("SELECT * FROM policies WHERE policy_no = ?", claim["policy_no"])
+                if name == "vehicle":
+                    facts[name] = (f"The car on claim {n} is a {p['make']} {p['model']}, {p['engine_cc']} cc, registration {p['registration_no']}.", f"{p['make']} {p['model']}")
+                elif name == "idv":
+                    facts[name] = (f"The insured declared value on claim {n} is {inr(p['idv'])}.", p["idv"])
+                elif name == "addons":
+                    names = {"ZD": "Nil Depreciation", "EP": "Engine Protect", "CON": "Consumables"}
+                    held = ", ".join(names.get(a, a) for a in (p["addons"] or "").split(",") if a) or "none"
+                    facts[name] = (f"Add-ons on the policy for claim {n}: {held}.", held)
+                else:
+                    facts[name] = (f"Claim {n} is on policy {p['policy_no']}, which runs from {long_date(p['start_date'])} to {long_date(p['end_date'])} "
+                                   f"under policy wording {p['wording_version']}.", p["policy_no"])
+        return {"answer": " ".join(a for a, _ in facts.values()), "value": next(iter(facts.values()))[1] if asked else None,
+                "sources": ["database: " + ", ".join(sorted(where))]}
