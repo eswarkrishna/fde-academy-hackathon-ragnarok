@@ -1,5 +1,11 @@
-fastapi
-uvicorn
-pypdf
-rank-bm25
-openai
+fastapi==0.168.3
+uvicorn==0.58.0
+pydantic==2.14.4
+rank-bm25==0.2.2
+openai==3.74.0
+pdfplumber==0.11.11
+openpyxl==3.1.5
+rapidocr-onnxruntime==1.4.4
+fastembed==0.10.0
+numpy==2.5.5
+pillow==13.0.0

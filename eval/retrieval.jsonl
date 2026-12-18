@@ -1,0 +1,30 @@
+{"question": "Does zero dep cover the full cost of a new tyre?", "policy_start": "2026-12-18", "file": "Addon_Covers", "clause": "clause N2"}
+{"question": "My car battery was replaced. I have Nil Dep. Will you cut anything?", "policy_start": "2026-12-18", "file": "Addon_Covers", "clause": "clause N2"}
+{"question": "By when must I tell LaneSure about an accident if my policy began in May 2026?", "policy_start": "2026-05-10", "file": "Car_v3", "clause": "clause F1"}
+{"question": "How quickly does a new policyholder have to report damage to the car?", "policy_start": "2026-12-18", "file": "Car_v5", "clause": "clause F1"}
+{"question": "Will my no claim discount only step down one level if you pay my claim?", "policy_start": "2026-12-18", "file": "Car_v5", "clause": "clause G2"}
+{"question": "Can I carry my NCB to a new car after selling this one?", "policy_start": "2026-12-18", "file": "Car_v5", "clause": "clause G3"}
+{"question": "How often do we have to call a customer with news on an open claim?", "policy_start": "2026-12-18", "file": "04_Claims_Desk_SOP", "clause": "section 6"}
+{"question": "Does Engine Protect have a maximum payout in rupees?", "policy_start": "2026-12-18", "file": "Addon_Covers", "clause": "clause P1"}
+{"question": "I misplaced my RC. What else will you accept?", "policy_start": "2026-12-18", "file": "Motor_Claims_Manual", "clause": "section 3.4"}
+{"question": "Is a photocopy of the registration certificate enough?", "policy_start": "2026-12-18", "file": "Motor_Claims_Manual", "clause": "section 3.4"}
+{"question": "What share of the insured value must repairs cross before the car is written off?", "policy_start": "2026-12-18", "file": "Car_v5", "clause": "clause C7"}
+{"question": "Is paint labour depreciated?", "policy_start": "2026-12-18", "file": "Car_v5", "clause": "clause C3"}
+{"question": "Are nuts, bolts and engine oil paid for without any add-on?", "policy_start": "2026-12-18", "file": "Car_v5", "clause": "clause C4"}
+{"question": "What is the highest amount paid for consumables on one claim under the newest policy?", "policy_start": "2026-12-18", "file": "Car_v5", "clause": "clause C4A"}
+{"question": "Was there any cap on consumables for a policy from October 2026?", "policy_start": "2026-10-10", "file": "Car_v4", "clause": "clause C4A"}
+{"question": "The driver had been drinking. Is the damage covered?", "policy_start": "2026-12-18", "file": "Car_v5", "clause": "clause E2"}
+{"question": "The car was being used as a taxi when it crashed. Are we liable?", "policy_start": "2026-12-18", "file": "Car_v5", "clause": "clause E3"}
+{"question": "How old can a car be when Nil Depreciation is bought?", "policy_start": "2026-12-18", "file": "Addon_Covers", "clause": "clause N4"}
+{"question": "How many claims a year does Nil Depreciation cover?", "policy_start": "2026-12-18", "file": "Addon_Covers", "clause": "clause N3"}
+{"question": "How long does LaneSure have to settle a claim after the last paper arrives?", "policy_start": "2026-12-18", "file": "Car_v5", "clause": "clause F5"}
+{"question": "Can an executive in Pune follow a memo from the Delhi region?", "policy_start": "2026-12-18", "file": "Motor_Claims_Manual", "clause": "section 2.6"}
+{"question": "Two circulars disagree. Which one do we follow?", "policy_start": "2026-12-18", "file": "Motor_Claims_Manual", "clause": "section 2.3"}
+{"question": "How long does the Grievance Officer have to respond once a complaint is escalated?", "policy_start": "2026-12-18", "file": "Grievance_Redressal", "clause": "clause R3"}
+{"question": "Does a night accident need an in-person inspection?", "policy_start": "2026-12-18", "file": "Motor_Claims_Manual", "clause": "section 4.7"}
+{"question": "What is the tow limit if the car breaks down outside the big cities?", "policy_start": "2026-12-18", "file": "Motor_Claims_Manual", "clause": "E-07"}
+{"question": "Which papers are needed for a payment above one lakh?", "policy_start": "2026-12-18", "file": "Circular_LS-CL-2025-04", "clause": "paragraph 1"}
+{"question": "Until what time is the helpline open?", "policy_start": "2026-12-18", "file": "Circular_LS-CL-2025-09", "clause": "paragraph 1"}
+{"question": "Can customers sign the discharge voucher on their phone?", "policy_start": "2026-12-18", "file": "Circular_LS-CL-2026-05", "clause": "paragraph 1"}
+{"question": "What is the plastic depreciation rate for a policy starting in February 2027?", "policy_start": "2027-02-01", "file": "Rate_Card_Addendum", "clause": "paragraph 3"}
+{"question": "Who keeps the wreck after a total loss?", "policy_start": "2026-12-18", "file": "Motor_Claims_Manual", "clause": "section 15.1"}

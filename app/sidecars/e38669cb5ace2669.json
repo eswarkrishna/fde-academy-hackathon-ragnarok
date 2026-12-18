@@ -1,0 +1,8 @@
+{
+ "file": "fax_2026-12-11_0937.pdf",
+ "sha256": "e38669cb5ace26690bd647305365c9c811225c11145eecb202486c3e4c1b0581",
+ "kind": "scan",
+ "readable": false,
+ "method": "read from the page image by a vision model, then checked by eye. Only the header can be read; the body is line noise",
+ "text": "FAX 11/12/2026 09:37 FROM: SURVEYOR DESK PUNE. RE: CL-26-0001255. The body of this fax cannot be read."
+}
