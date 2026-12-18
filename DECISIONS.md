@@ -3,7 +3,7 @@
 ## Decision 1: Code works out every amount, date and authority; the model only routes and words
 - **Context:** amounts are marked to within one rupee, and hidden questions are reworded.
 - **Options:** give the model the clauses and let it calculate; let the model write SQL; plain Python tools.
-- **Chosen because:** the payout tool reproduces 815 of 815 approved amounts, and the tools alone score 94 of 110 with no model.
+- **Chosen because:** the payout tool reproduces 815 of 815 approved amounts, and the tools alone score 96 of 110 with no model.
 - **Trade-off:** a new kind of calculation needs a new tool.
 - **Revisit when:** staff often ask for calculations that no tool covers.
 

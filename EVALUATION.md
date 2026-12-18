@@ -2,7 +2,7 @@
 
 ## Scorecard
 
-Run locally against the shipped questions: **107 of 110** points (Level 1: 7 of 7, Level 2: 28 of 28, Level 3: 48 of 51, Level 4: 24 of 24). Voice (D9) is shown in the video and is not counted here.
+Run against the live URL with the shipped questions: **107 of 110** points (Level 1: 7 of 7, Level 2: 28 of 28, Level 3: 48 of 51, Level 4: 24 of 24). Voice (D9) is shown in the video and is not counted here. The full list is in [SCORECARD.md](SCORECARD.md).
 
 The one miss is E7, the SIU file. It is password-protected, and the password is a setting (`SIU_PDF_PASSWORD`) that was not set for this run. The executive's half of E7 is declined, as it should be.
 
@@ -35,7 +35,7 @@ These questions were written by the same people who built the search, so they ar
 
 ## Your own tests
 
-- `python eval/reworded.py`: 56 reworded questions, mostly about other claims, garages and dates. The last full run with a model passed all 53 that existed then. The three added since pass without a model, as do all 39 that need none. Expected values come from the database or a named clause. Failures here were used to fix the assistant, so this is a regression test and not an unseen one.
+- `python eval/reworded.py`: 67 reworded questions, mostly about other claims, garages and dates. All 49 that need no model pass. The last run with a model, on Gemini alone, passed 56 of the 57 that existed then: it missed that Engine Protect has no rupee limit. Expected values come from the database or a named clause. Failures here were used to fix the assistant, so this is a regression test and not an unseen one.
 - `python eval/check_tools.py`: every approved amount in the database (815 of 815 to the rupee) and 23 spot checks of rules on a date.
 
 ## One improvement you measured
@@ -50,9 +50,11 @@ These questions were written by the same people who built the search, so they ar
 - Circular LS/CL/2026/44 carries a hidden text layer that says Rs 1,60,000 where the page shows ₹1,00,000. We read the page image, not the layer.
 - A question about a fax on any claim was answered from the one unreadable fax. The fax is now tied to the claim in its header.
 - A customer who asked about "my neighbour's claim" without a claim number was given their own payment. It is now declined, and it is in the reworded tests.
+- "What was the cause of this claim?" was answered with the claim's status, because no tool read the plain facts on a record. One now covers cause, dates, garage, car, parts and more.
 - With back-to-back questions the free models hit their per-minute limits and the app fell back too early. It now waits for the first one to free up.
 
 ## Anything else you measured
 
 - One pass of the 53 questions makes at most 19 model calls: 43 questions need none. Groq's free plan allowed 100 calls a day per model on our account. When that ran out, the same questions scored 96.
-- The slowest of the 53 answers took 8.0 seconds in one timed local run, against a limit of 60.
+- The slowest of the 53 live answers took 18.2 seconds, against a limit of 60. Answers that need no model took under 1 second.
+- With Groq switched off and only Gemini's free models, a local run also scored 107.

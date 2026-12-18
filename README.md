@@ -61,9 +61,9 @@ Open http://localhost:8000 in Chrome or Edge for a page where you can type or sp
 
 | Test | Result |
 |---|---|
-| RAGnarök scenarios, run locally | 107 of 110 checked, plus voice |
-| The same, with no language model at all | 94 of 110 |
-| Our reworded questions, `python eval/reworded.py` | 53 of 53 |
+| RAGnarök scenarios, on the live URL ([SCORECARD.md](SCORECARD.md)) | 107 of 110 checked, plus voice |
+| The same, run locally with no language model at all | 96 of 110 |
+| Our reworded questions that need no model, `python eval/reworded.py` | 49 of 49 |
 | Approved amounts reproduced, `python eval/check_tools.py` | 815 of 815 |
 | Deciding clause in the top 5, `python eval/retrieval.py` | 34 of 40 |
 
