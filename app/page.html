@@ -11,7 +11,7 @@ main{max-width:820px;margin:0 auto;padding:32px 20px 60px}
 h1{font-size:28px;margin:0 0 4px}
 p.lead{margin:0 0 24px;color:var(--soft)}
 label{display:block;font-weight:600;margin:0 0 6px}
-select,textarea{width:100%;font:inherit;color:inherit;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+select,textarea,input{width:100%;font:inherit;color:inherit;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
 textarea{min-height:92px;resize:vertical}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:14px 0 0}
 button{font:inherit;font-weight:600;padding:11px 20px;border-radius:8px;border:1px solid var(--go);background:var(--go);color:#fff;cursor:pointer}
@@ -20,6 +20,9 @@ button.on{background:var(--stop);border-color:var(--stop);color:#fff}
 button:disabled{opacity:.55;cursor:default}
 :focus-visible{outline:3px solid #e0a526;outline-offset:2px}
 .field{margin-bottom:18px}
+.signin{margin:0;flex-wrap:nowrap}
+.signin button{white-space:nowrap}
+#hint{margin:6px 0 0;font-size:16px;color:var(--soft)}
 #status{color:var(--soft);min-height:27px;margin:14px 0}
 #result{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px}
 #result[hidden]{display:none}
@@ -41,6 +44,11 @@ ul{margin:0;padding-left:20px}
 <option value="CU-11738|customer">Customer, CU-11738</option>
 <option value="CU-10011|customer">Customer, CU-10011</option>
 </select></div>
+<div class="field"><label for="other">Sign in as anyone else</label>
+<div class="row signin"><input id="other" list="people" autocomplete="off" spellcheck="false" placeholder="CU-11738 or ST-031" aria-describedby="hint">
+<button id="signin" class="plain" type="button">Sign in</button></div>
+<datalist id="people"></datalist>
+<p id="hint" role="status">Demo only, no password. Type any customer or staff ID.</p></div>
 <label for="q">Question</label>
 <textarea id="q" placeholder="Is a photocopy of the RC enough?"></textarea>
 <div class="row"><button id="mic" class="plain" type="button">Speak</button><button id="send" type="button">Ask</button>
@@ -81,6 +89,26 @@ async function ask() {
   } catch (e) { $("status").textContent = "The desk did not reply. Check your connection and ask again."; }
   aloud = false; $("send").disabled = false; $("mic").disabled = !Rec;
 }
+const ROLES = {claims_executive: "Claims executive", claims_manager: "Claims manager", surveyor: "Surveyor", head_of_claims: "Head of claims"};
+const people = new Map();
+fetch("/users").then(r => r.json()).then(u => {
+  for (const s of u.staff) people.set(s.id, {role: s.role, label: ROLES[s.role] || s.role});
+  for (const c of u.customers) people.set(c.id, {role: "customer", label: "Customer", claims: c.claims});
+  $("people").replaceChildren(...[...people].map(([id, p]) => new Option(p.label + (p.claims ? `, ${p.claims} claim${p.claims > 1 ? "s" : ""}` : ""), id)));
+  $("hint").textContent = `Demo only, no password. Type any of ${u.customers.length.toLocaleString("en-IN")} customer IDs or ${u.staff.length} staff IDs.`;
+}).catch(() => { $("hint").textContent = "The list of users did not load. Reload the page to sign in as someone else."; });
+function fresh() { $("result").hidden = true; $("status").textContent = ""; if (window.speechSynthesis) speechSynthesis.cancel(); $("quiet").hidden = true; }
+function signIn() {
+  const id = $("other").value.trim().toUpperCase(), p = people.get(id);
+  if (!p) { $("hint").textContent = id ? `There is no user ${id}. Customer IDs look like CU-11738 and staff IDs like ST-031.` : "Type a customer or staff ID first."; return; }
+  const value = id + "|" + p.role;
+  if (![...$("who").options].some(o => o.value === value)) $("who").add(new Option(`${p.label}, ${id}`, value));
+  $("who").value = value; $("other").value = ""; fresh();
+  $("hint").textContent = `Signed in as ${p.label.toLowerCase()} ${id}.` + (["surveyor", "head_of_claims"].includes(p.role) ? " This role has no extra access here, so it is treated like a customer." : "");
+}
+$("signin").onclick = signIn;
+$("other").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); signIn(); } });
+$("who").onchange = () => { fresh(); $("hint").textContent = "Signed in as " + $("who").selectedOptions[0].text + "."; };
 $("send").onclick = ask;
 $("quiet").onclick = () => { speechSynthesis.cancel(); $("quiet").hidden = true; };
 $("q").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } });

@@ -105,7 +105,7 @@ A model that hits a rate limit rests for as long as its provider asks, and the n
 
 ## Known limits
 
-- **No login.** The staff table stops a customer ID from acting as staff, but anyone who knows a staff ID can send it. A real deployment needs sign-in.
+- **No login.** The demo page lets anyone sign in as any customer or staff ID, without a password. The staff table stops a customer ID from acting as staff, but anyone who knows a staff ID can send it. A real deployment needs sign-in.
 - **Memory is per process.** Conversations and saved replies are lost when the app restarts, and would not be shared between two copies of it.
 - **A misread status hides a document.** The filter runs before ranking, so a wrong date or status cannot be recovered by search.
 - **Tables inside images rank poorly** in search: 0 of 2 in the top five. Depreciation rates do not depend on it, because a tool reads them directly.

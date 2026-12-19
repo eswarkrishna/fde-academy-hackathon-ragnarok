@@ -423,6 +423,15 @@ def home():
     return PAGE
 
 
+@app.get("/users")
+def users():
+    """Every ID the demo page can sign in as, with its role. No names or contact details. /ask still checks the role of whoever asks."""
+    staff = DESK.rows("SELECT staff_id id, role FROM staff ORDER BY staff_id")
+    customers = DESK.rows("SELECT u.customer_id id, COUNT(c.claim_no) claims FROM customers u LEFT JOIN policies p ON p.customer_id = u.customer_id "
+                          "LEFT JOIN claims c ON c.policy_no = p.policy_no GROUP BY u.customer_id ORDER BY u.customer_id")
+    return {"staff": staff, "customers": customers}
+
+
 @app.get("/health")
 def health():
     return {"service": "LaneSure claims desk assistant", "ask": "POST /ask", "try": "/docs", "chunks": len(CHUNKS), "models": llm.state()}
