@@ -3,7 +3,7 @@
 ## Decision 1: Code works out every amount, date and authority; the model only routes and words
 - **Context:** amounts are marked to within one rupee, and hidden questions are reworded.
 - **Options:** give the model the clauses and let it calculate; let the model write SQL; plain Python tools.
-- **Chosen because:** the payout tool reproduces 815 of 815 approved amounts, and the tools alone score 96 of 110 with no model.
+- **Chosen because:** the payout tool reproduces 815 of 815 approved amounts, and the tools alone score 99 of 110 with no model.
 - **Trade-off:** a new kind of calculation needs a new tool.
 - **Revisit when:** staff often ask for calculations that no tool covers.
 
@@ -31,8 +31,8 @@
 ## Decision 5: Access rules are code, applied twice
 - **Context:** one leak fails a scenario, and some records contain text written to steer an AI assistant.
 - **Options:** rules in the prompt; rules in code before and after the model.
-- **Chosen because:** a model can be talked out of a prompt but not out of code. Full Aadhaar numbers never enter the index.
-- **Trade-off:** pattern-based refusals can decline an unusual but harmless request.
+- **Chosen because:** a model can be talked out of a prompt but not out of code. Full Aadhaar numbers never enter the index. The role sent with a question is checked against the staff table, so a customer ID cannot act as a manager.
+- **Trade-off:** pattern-based refusals can decline an unusual but harmless request. There is no login, so anyone who knows a staff ID can still send it.
 - **Revisit when:** logs show good questions being declined.
 
 ## Decision 6: Ignore the kit's notes to AI assistants

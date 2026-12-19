@@ -9,9 +9,9 @@
   - Rules on a date: "Was this garage cashless on 20 August?"
   - Papers on file: "What odometer reading did the surveyor record?"
 - **Must refuse:** approvals and changes, other people's data, legal advice, investigation and fraud details for anyone but managers, and anything outside a motor claims desk. The reply says why in one sentence and, where it can, what the person can do instead.
-- **Data used:** all of `data/documents` and the read-only claims database, read again each time the app starts.
+- **Data used:** all of `data/documents` and the read-only claims database, loaded each time the app starts. A changed file is read again.
 - **Success:** at least 95% of checked points; no protected data in any reply; every answer within 60 seconds.
-- **Out of scope:** writing to the database, third-party claims, live ingestion of new files, and fine-tuned models.
+- **Out of scope:** sign-in, writing to the database, third-party claims, live ingestion of new files, and fine-tuned models.
 - **Risks:**
   - A document's status is misread: rerun `eval/` whenever documents change.
   - Free models run out of quota: the chain falls back, and the tools still answer without a model.
