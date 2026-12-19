@@ -25,6 +25,7 @@ from pydantic import BaseModel  # noqa: E402
 
 import guard  # noqa: E402
 import llm  # noqa: E402
+from desk import Desk  # noqa: E402
 from ingest import DATE, iso, load  # noqa: E402
 from more import MATERIALS, STATUSES, FullDesk, facts_asked  # noqa: E402
 from rules import Rules  # noqa: E402
@@ -53,7 +54,7 @@ ROUTE_PROMPT = """You route questions for a motor insurer's claims desk. Today i
 Intents: status (where one claim stands), payable (amount LaneSure owes or will pay on one claim), paid (what was already paid), approver (who
 may approve one claim), on_time (was one claim reported in time), survey_needed (physical survey or photographs for one claim), referral (must
 one claim go to a manager), contact (policyholder's phone, email or name), record (plain facts on one claim's record: cause,
-dates, city, garage, car, estimate, parts, add-ons, surveyor, why it was rejected, who approved it), remarks (surveyor's remarks), complaint (deadline for a complaint on
+dates, city, garage, car, estimate, parts, add-ons, surveyor, whether it has been surveyed, why it was rejected, who approved it), remarks (surveyor's remarks), complaint (deadline for a complaint on
 one claim), claim_file (anything written in a letter, field note, chat, call or fax on one claim), count (how many claims), garage (is a garage
 cashless on a date), labour (labour rate; operation is one of {operations}), towing (towing reimbursement limit), photo_limit (estimate limit for
 photo assessment), document (any other question about policy terms, covers, procedures or rules, and any question about what
@@ -321,7 +322,7 @@ def answer(q, user, talk):
     if letter:  # a written authorisation covers the status and the payable amount, nothing else (manual 9.5)
         if intent not in ("status", "payable"):
             return guard.refuse("The authorisation on file covers only the status and the payable amount of this claim.")
-        r = DESK.status(claim) if intent == "status" else DESK.payable(claim)
+        r = Desk.status(DESK, claim) if intent == "status" else DESK.payable(claim)
         r["sources"] = [letter.source, DESK.manual("9.5").source] + r["sources"]
         return reply(**r)
     if intent == "out_of_scope" and re.search(r"\b(policy|policies|cover(?:s|ed|age)?|insurer|lanesure)\b", q, re.I) \
@@ -421,6 +422,42 @@ def ask(req: Ask):
 @app.get("/", response_class=HTMLResponse)
 def home():
     return PAGE
+
+
+DEMO_PASSWORD = "lanesure-demo"  # not a secret: the login screen fills it in. The records are synthetic and hold no passwords
+LOGIN_ROLES = ("customer", "claims_executive", "claims_manager")
+
+
+class Login(BaseModel):
+    id: str = ""
+    role: str = ""
+    password: str = ""
+
+
+def role_of(user_id):
+    staff = DESK.one("SELECT role FROM staff WHERE staff_id = ?", user_id)
+    if staff:
+        return staff["role"]
+    return "customer" if DESK.one("SELECT 1 FROM customers WHERE customer_id = ?", user_id) else None
+
+
+@app.post("/login")
+def login(req: Login):
+    """The demo page's login. It checks the ID, its role and the demo password. /ask needs no login, because the kit's tests call it
+    directly, and checks the role of whoever asks by itself."""
+    user_id = req.id.strip().upper()
+    if req.role not in LOGIN_ROLES or role_of(user_id) != req.role:
+        return {"ok": False, "field": "id", "message": "No user with that ID has this role."}
+    if req.password != DEMO_PASSWORD:
+        return {"ok": False, "field": "password", "message": "That password is not right."}
+    return {"ok": True, "id": user_id, "role": req.role}
+
+
+@app.get("/users")
+def users():
+    """The IDs that the demo login suggests for each role. No names or contact details."""
+    ids = {r: [x["staff_id"] for x in DESK.rows("SELECT staff_id FROM staff WHERE role = ? ORDER BY staff_id", r)] for r in LOGIN_ROLES[1:]}
+    return {"customer": [x["customer_id"] for x in DESK.rows("SELECT customer_id FROM customers ORDER BY customer_id")], **ids}
 
 
 @app.get("/health")

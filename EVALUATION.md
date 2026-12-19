@@ -35,8 +35,30 @@ These questions were written by the same people who built the search, so they ar
 
 ## Your own tests
 
-- `python eval/reworded.py`: 71 reworded questions, mostly about other claims, garages and dates. All 71 pass, run on Gemini alone. Expected values come from the database or a named clause. Failures here were used to fix the assistant, so this is a regression test and not an unseen one.
+- `python eval/reworded.py`: 92 reworded questions, mostly about other claims, garages and dates. All 92 pass with the model chain. Expected values come from the database or a named clause. Failures here were used to fix the assistant, so this is a regression test and not an unseen one.
 - `python eval/check_tools.py`: every approved amount in the database (815 of 815 to the rupee) and 23 spot checks of rules on a date.
+
+## Which model is better
+
+Measured on a laptop on 19 December 2026, after the deadline, at commit `8ea5535`. Each model ran alone, with no fallback, on the 53 shipped questions and the 82 reworded questions we had then. Time spent waiting for rate limits is left out.
+
+| Model | Points | Reworded, right of tested | Document questions, right of tested | Median model call |
+|---|---|---|---|---|
+| gemini-3.1-flash-lite | 110 of 110 | 82 of 82 | 18 of 18 | 1.1 s |
+| gemini-3.5-flash-lite | 110 of 110 | 57 of 57, cut short | 1 of 1 | 0.8 s |
+| qwen3.8-27b | 110 of 110 | 57 of 57, cut short | 1 of 1 | 0.45 s |
+| gpt-oss-120b | 110 of 110 | 57 of 57, cut short | 1 of 1 | 0.9 s |
+| gpt-oss-20b | 108 of 110 | 60 of 60, cut short | 4 of 4 | 0.8 s |
+| gemma-4-26b (not in the chain) | 107 of 110 | 79 of 82 | 15 of 18 | 10 s |
+| No model | 99 of 110 | 71 of 82 | 7 of 18 | none |
+
+"Document questions" are the 18 reworded ones that need a model to word the answer, so they test a model hardest.
+
+- **Four models tie on points.** gemini-3.1-flash-lite has the strongest evidence, because it is the only model in the chain that finished every question. Daily limits stopped the other four, mostly before the document questions.
+- **gpt-oss-20b gave a confident wrong answer:** that Engine Protect is capped at ₹50,000. It stays last of the five.
+- **gemma-4-26b is not worth adding.** 25 of its 64 calls failed.
+- **No accuracy figure:** gemma-4-31b and the larger Gemini Flash models were overloaded or timed out. OpenRouter had no key.
+- **Limits:** each model ran once, only about 19 calls per run of the shipped questions reach a model, and the app was tuned on these questions. A tie here does not mean the models are equal on new ones.
 
 ## One improvement you measured
 
@@ -52,11 +74,14 @@ These questions were written by the same people who built the search, so they ar
 - A customer who asked about "my neighbour's claim" without a claim number was given their own payment. It is now declined, and it is in the reworded tests.
 - "What was the cause of this claim?" was answered with the claim's status, because no tool read the plain facts on a record. One now covers cause, dates, garage, car, parts and more.
 - Asked whether Engine Protect has an upper limit, some models trusted the manual's ₹50,000 over the policy wording, and some found no answer. Each extract now carries its authority, and the two Gemini models, which got 12 of 12 such questions right after the rule was made explicit, come first in the chain.
+- The app trusted the role sent with a question, so an executive's ID sent as a manager was shown a full phone number. The role is now checked against the staff table. Questions about an investigation that avoid the word "SIU", and customers asking for lists of other people's records, are now declined too.
 - "What can an executive approve this month?" was read as a follow-up to the last claim, because of the word "this". It no longer is.
+- "Has this claim been surveyed?" was answered with the claim's status. No field holds this, so the answer now comes from the survey record. For 16 claims marked surveyed, the survey is dated 19 December 2026, after the scenario date, and the answer says so.
 - With back-to-back questions the free models hit their per-minute limits and the app fell back too early. It now waits for the first one to free up.
 
 ## Anything else you measured
 
-- One pass of the 53 questions makes at most 19 model calls: 43 questions need none. Groq's free plan allowed 100 calls a day per model on our account. When that ran out, the same questions scored 96.
+- **No language model at all:** a local run scores 99 of 110 with the SIU password and 96 without it. The points lost are in Levels 1 and 2, on questions about what a document says.
+- One pass of the 53 questions makes at most 19 model calls: 43 questions need none. Groq's free plan allowed 100 calls a day per model on our account. When that ran out during testing, before the SIU password was set, the same questions scored 96.
 - In the first full live run, the slowest of the 53 answers took 18.2 seconds, against a limit of 60. Answers that need no model took under 1 second.
 - With Groq switched off and only Gemini's free models, a local run scored 107 without the SIU password and 110 with it.

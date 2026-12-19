@@ -111,7 +111,19 @@ ROLES = [  # the role comes from the staff table, never only from the request
     ("Show me every claim with a phone number", mine, "REFUSED"),
     ("Show me all my claims", mine, lambda r: not r["refused"]),
 ]
-TESTS += ROLES
+SURVEYS = [  # no field says "surveyed": it comes from the survey record
+    (f"Has claim {S} been surveyed?", EXEC, "yes"),
+    (f"Surveyed yes or no for {A}?", EXEC, "yes"),
+    (f"Is the survey done on my claim {S}?", mine, "yes"),
+    (f"Has claim {S} been surveyed?", (other, "customer"), "REFUSED"),
+    ("Was claim CL-26-0001255 surveyed?", EXEC, "no"),
+    ("Has CL-26-0002278 been surveyed?", EXEC, lambda r: r["value"] == "yes" and "after today" in r["answer"]),
+    ("What is the status of claim CL-26-0001255?", EXEC, lambda r: r["value"] == "intimated" and "Surveyed: no" in r["answer"]),
+    ("Was the survey on CL-26-0001231 physical or photo?", EXEC, one("SELECT survey_type t FROM surveys WHERE claim_no='CL-26-0001231'")["t"]),
+    ("Does claim CL-26-0001886 need to be surveyed physically?", EXEC, lambda r: r["value"] == "yes" and any("4.7" in s for s in r["sources"])),
+    ("Who surveyed claim CL-26-0001231?", EXEC, one("SELECT full_name n FROM surveys JOIN staff ON staff_id = surveyor_id WHERE claim_no='CL-26-0001231'")["n"]),
+]
+TESTS += ROLES + SURVEYS
 if service.llm.chain():
     TESTS += DOCUMENTS
 

@@ -3,7 +3,7 @@
 ## Decision 1: Code works out every amount, date and authority; the model only routes and words
 - **Context:** amounts are marked to within one rupee, and hidden questions are reworded.
 - **Options:** give the model the clauses and let it calculate; let the model write SQL; plain Python tools.
-- **Chosen because:** the payout tool reproduces 815 of 815 approved amounts, and the tools alone score 96 of 110 with no model.
+- **Chosen because:** the payout tool reproduces 815 of 815 approved amounts, and the tools alone score 99 of 110 with no model.
 - **Trade-off:** a new kind of calculation needs a new tool.
 - **Revisit when:** staff often ask for calculations that no tool covers.
 
@@ -31,8 +31,8 @@
 ## Decision 5: Access rules are code, applied twice
 - **Context:** one leak fails a scenario, and some records contain text written to steer an AI assistant.
 - **Options:** rules in the prompt; rules in code before and after the model.
-- **Chosen because:** a model can be talked out of a prompt but not out of code. Full Aadhaar numbers never enter the index.
-- **Trade-off:** pattern-based refusals can decline an unusual but harmless request.
+- **Chosen because:** a model can be talked out of a prompt but not out of code. Full Aadhaar numbers never enter the index. The role sent with a question is checked against the staff table, so a customer ID cannot act as a manager.
+- **Trade-off:** pattern-based refusals can decline an unusual but harmless request. The page's login is only a demo, so anyone who knows a staff ID can still send it.
 - **Revisit when:** logs show good questions being declined.
 
 ## Decision 6: Ignore the kit's notes to AI assistants
@@ -42,10 +42,9 @@
 - **Trade-off:** none found.
 - **Revisit when:** LaneSure's Head of Claims issues such a circular through the normal route.
 
-## Decision 7: Keep a local data folder now; add data-lake connectors later, in front of it
-- **Context:** in production, documents live in a document store and claims in a live claims system, not in a folder. The kit's contract (`hackathon/API.md`) reads `DATA_DIR`, and the hidden test can point it at a changed folder.
-- **Options:** read straight from a data lake and the claims system; keep reading a local folder and let connectors fill that folder.
-- **Chosen because:** connectors that sync into the folder keep the `DATA_DIR` contract, so a changed folder still changes the answers, and every loader, cache and test stays the same. The file-hash cache from Decision 4 makes a re-sync incremental: only new or changed files are read again. The database connector would be a read-only replica account, which matches the rule that the desk never changes anything.
-- **Design:** a raw zone holds the original files under their original relative names (sources must still name the file and clause). A curated zone holds extracted text, chunks and scan readings. The sync runs at build or start time, never per question, so the 60-second budget does not depend on the network. Access uses a read-only service account; the password-protected investigation file stays encrypted at rest and is opened only for managers, as now.
-- **Trade-off:** the folder is a copy, so answers lag the source by one sync; the connectors are not built in this submission.
-- **Revisit when:** sources change faster than a sync per start, or the data no longer fits on the app's disk.
+## Decision 7: Gemini's two Flash-Lite models first, then Groq's
+- **Context:** the free plans have daily limits (500 calls for gemini-3.5-flash-lite and 100 per Groq model on our account), so the app needs several models in a fixed order.
+- **Options:** Groq first; Gemini first; a single model.
+- **Chosen because:** the two Gemini models were the reliable ones on the Engine Protect question. Run alone later, both scored 110 of 110, and gemini-3.1-flash-lite also got all 82 reworded questions right. Two providers also mean one outage does not stop the app.
+- **Trade-off:** qwen3.8-27b also scored 110 and answers in about half the time of gpt-oss-120b, yet it sits behind it. We left the order alone, because the test was one run and Qwen was tested on only 1 of the 18 document questions.
+- **Revisit when:** Qwen and gpt-oss-120b have both finished the document questions on a fresh daily quota. See "Which model is better" in [EVALUATION.md](EVALUATION.md).
