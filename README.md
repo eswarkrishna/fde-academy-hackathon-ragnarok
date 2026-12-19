@@ -14,7 +14,7 @@ It answers questions from LaneSure's customers and claims staff, names the claus
 
 - **Video added after the deadline.** The video was added to this repository at 9:12 AM IST on 19 December and the YouTube link at 9:18 AM, after the 9:00 AM deadline. Everything else was in by 9:00 AM, apart from these notes, the video row above, and a documentation update later that day. That update added ARCHITECTURE.md and corrected test figures and descriptions in the other documents. That update changed no code.
 - **The first request can be slow.** The assistant runs on Render's free plan, which sleeps after 15 minutes without visitors. If it is asleep, the first request can take up to about a minute, or show an error page. Refresh after a minute.
-- **Sign in as anyone, added after the deadline.** At about 12:39 PM on 19 December, the web page gained a box to sign in as any customer or staff ID, so that each role is easy to test. It has no password and is for this demo only. The server still checks the role of every ID against the staff table, and the access rules did not change.
+- **Login screen, added after the deadline.** At about 12:50 PM on 19 December, the web page gained a login: choose Customer, Claims Executive or Claims Manager, and the ID and a demo password are filled in. It makes each role easy to test and is not real security. `POST /ask` needs no login, as the kit's tests expect, and still checks each role against the staff table. The access rules did not change. The video and screenshots show the page before this change.
 
 ## What it does
 

@@ -32,7 +32,7 @@
 - **Context:** one leak fails a scenario, and some records contain text written to steer an AI assistant.
 - **Options:** rules in the prompt; rules in code before and after the model.
 - **Chosen because:** a model can be talked out of a prompt but not out of code. Full Aadhaar numbers never enter the index. The role sent with a question is checked against the staff table, so a customer ID cannot act as a manager.
-- **Trade-off:** pattern-based refusals can decline an unusual but harmless request. There is no login, so anyone who knows a staff ID can still send it.
+- **Trade-off:** pattern-based refusals can decline an unusual but harmless request. The page's login is only a demo, so anyone who knows a staff ID can still send it.
 - **Revisit when:** logs show good questions being declined.
 
 ## Decision 6: Ignore the kit's notes to AI assistants

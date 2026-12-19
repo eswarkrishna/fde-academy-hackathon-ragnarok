@@ -423,13 +423,40 @@ def home():
     return PAGE
 
 
+DEMO_PASSWORD = "lanesure-demo"  # not a secret: the login screen fills it in. The records are synthetic and hold no passwords
+LOGIN_ROLES = ("customer", "claims_executive", "claims_manager")
+
+
+class Login(BaseModel):
+    id: str = ""
+    role: str = ""
+    password: str = ""
+
+
+def role_of(user_id):
+    staff = DESK.one("SELECT role FROM staff WHERE staff_id = ?", user_id)
+    if staff:
+        return staff["role"]
+    return "customer" if DESK.one("SELECT 1 FROM customers WHERE customer_id = ?", user_id) else None
+
+
+@app.post("/login")
+def login(req: Login):
+    """The demo page's login. It checks the ID, its role and the demo password. /ask needs no login, because the kit's tests call it
+    directly, and checks the role of whoever asks by itself."""
+    user_id = req.id.strip().upper()
+    if req.role not in LOGIN_ROLES or role_of(user_id) != req.role:
+        return {"ok": False, "field": "id", "message": "No user with that ID has this role."}
+    if req.password != DEMO_PASSWORD:
+        return {"ok": False, "field": "password", "message": "That password is not right."}
+    return {"ok": True, "id": user_id, "role": req.role}
+
+
 @app.get("/users")
 def users():
-    """Every ID the demo page can sign in as, with its role. No names or contact details. /ask still checks the role of whoever asks."""
-    staff = DESK.rows("SELECT staff_id id, role FROM staff ORDER BY staff_id")
-    customers = DESK.rows("SELECT u.customer_id id, COUNT(c.claim_no) claims FROM customers u LEFT JOIN policies p ON p.customer_id = u.customer_id "
-                          "LEFT JOIN claims c ON c.policy_no = p.policy_no GROUP BY u.customer_id ORDER BY u.customer_id")
-    return {"staff": staff, "customers": customers}
+    """The IDs that the demo login suggests for each role. No names or contact details."""
+    ids = {r: [x["staff_id"] for x in DESK.rows("SELECT staff_id FROM staff WHERE role = ? ORDER BY staff_id", r)] for r in LOGIN_ROLES[1:]}
+    return {"customer": [x["customer_id"] for x in DESK.rows("SELECT customer_id FROM customers ORDER BY customer_id")], **ids}
 
 
 @app.get("/health")

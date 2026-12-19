@@ -11,7 +11,7 @@ main{max-width:820px;margin:0 auto;padding:32px 20px 60px}
 h1{font-size:28px;margin:0 0 4px}
 p.lead{margin:0 0 24px;color:var(--soft)}
 label{display:block;font-weight:600;margin:0 0 6px}
-select,textarea,input{width:100%;font:inherit;color:inherit;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+textarea,input:not([type=radio]){width:100%;font:inherit;color:inherit;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
 textarea{min-height:92px;resize:vertical}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:14px 0 0}
 button{font:inherit;font-weight:600;padding:11px 20px;border-radius:8px;border:1px solid var(--go);background:var(--go);color:#fff;cursor:pointer}
@@ -20,9 +20,20 @@ button.on{background:var(--stop);border-color:var(--stop);color:#fff}
 button:disabled{opacity:.55;cursor:default}
 :focus-visible{outline:3px solid #e0a526;outline-offset:2px}
 .field{margin-bottom:18px}
-.signin{margin:0;flex-wrap:nowrap}
-.signin button{white-space:nowrap}
-#hint{margin:6px 0 0;font-size:16px;color:var(--soft)}
+fieldset{border:0;padding:0;margin:0 0 18px;min-width:0}
+legend{font-weight:600;padding:0;margin:0 0 6px}
+.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.roles label{margin:0;position:relative;cursor:pointer}
+.roles input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.roles span{display:block;text-align:center;padding:12px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.roles input:checked+span{background:var(--go);border-color:var(--go);color:#fff}
+.roles input:focus-visible+span{outline:3px solid #e0a526;outline-offset:2px}
+#loginerror{color:var(--stop);margin:0 0 14px}
+#loginerror:empty{display:none}
+.note{font-size:16px;color:var(--soft);margin:14px 0 0}
+.who{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 18px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+#login{max-width:520px}
+@media(max-width:480px){.roles{grid-template-columns:1fr}}
 #status{color:var(--soft);min-height:27px;margin:14px 0}
 #result{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px}
 #result[hidden]{display:none}
@@ -35,31 +46,37 @@ ul{margin:0;padding-left:20px}
 <body>
 <main>
 <h1>LaneSure claims desk</h1>
+<form id="login" novalidate hidden>
+<p class="lead">Sign in to ask about a claim or a rule.</p>
+<fieldset class="field"><legend>Role</legend>
+<div class="roles">
+<label><input type="radio" name="role" value="customer" checked><span>Customer</span></label>
+<label><input type="radio" name="role" value="claims_executive"><span>Claims Executive</span></label>
+<label><input type="radio" name="role" value="claims_manager"><span>Claims Manager</span></label>
+</div></fieldset>
+<div class="field"><label for="uid" id="uidlabel">Customer ID</label>
+<input id="uid" list="people" autocomplete="off" spellcheck="false" aria-describedby="loginerror"><datalist id="people"></datalist></div>
+<div class="field"><label for="pw">Password</label>
+<input id="pw" type="password" autocomplete="off" aria-describedby="loginerror"></div>
+<p id="loginerror" role="alert"></p>
+<button id="signin" type="submit">Sign in</button>
+<p class="note">Demo login: the ID and password are filled in for you. You can change the ID to any other user with that role. All data is synthetic.</p>
+</form>
+<div id="desk" hidden>
 <p class="lead">Ask about a claim or a rule. Every answer names the clause behind it.</p>
-<div class="field"><label for="who">Asking as</label>
-<select id="who">
-<option value="ST-003|claims_executive">Claims executive, ST-003</option>
-<option value="ST-031|claims_manager">Claims manager, ST-031</option>
-<option value="CU-11971|customer">Customer, CU-11971</option>
-<option value="CU-11738|customer">Customer, CU-11738</option>
-<option value="CU-10011|customer">Customer, CU-10011</option>
-</select></div>
-<div class="field"><label for="other">Sign in as anyone else</label>
-<div class="row signin"><input id="other" list="people" autocomplete="off" spellcheck="false" placeholder="CU-11738 or ST-031" aria-describedby="hint">
-<button id="signin" class="plain" type="button">Sign in</button></div>
-<datalist id="people"></datalist>
-<p id="hint" role="status">Demo only, no password. Type any customer or staff ID.</p></div>
+<div class="who"><span id="me"></span><button id="signout" class="plain" type="button">Sign out</button></div>
 <label for="q">Question</label>
 <textarea id="q" placeholder="Is a photocopy of the RC enough?"></textarea>
 <div class="row"><button id="mic" class="plain" type="button">Speak</button><button id="send" type="button">Ask</button>
 <button id="quiet" class="plain" type="button" hidden>Stop reading</button></div>
 <div id="status" role="status"></div>
 <section id="result" aria-live="polite" hidden><p id="answer"></p><h2 id="srchead">Sources</h2><ul id="sources"></ul></section>
+</div>
 </main>
 <script>
 const $ = id => document.getElementById(id), Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
 const talk = "page-" + Math.random().toString(36).slice(2);
-let rec = null, aloud = false;
+let rec = null, aloud = false, me = null;
 function say(text) {
   if (!window.speechSynthesis) return;
   speechSynthesis.cancel();
@@ -73,42 +90,53 @@ function say(text) {
 async function ask() {
   const question = $("q").value.trim();
   if (!question) { $("status").textContent = "Type or speak a question first."; return; }
-  const [id, role] = $("who").value.split("|");
+  const user = me;
   $("send").disabled = $("mic").disabled = true; $("result").hidden = true; $("status").textContent = "Checking the documents and records…";
   try {
     const r = await fetch("/ask", {method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({question, user: {id, role}, conversation_id: talk + id})});
+      body: JSON.stringify({question, user: {id: user.id, role: user.role}, conversation_id: user.talk})});
     if (!r.ok) throw new Error(r.status);
     const a = await r.json();
+    if (me !== user) throw new Error("signed out");
     $("answer").textContent = a.answer;
     $("sources").replaceChildren(...a.sources.map(s => { const li = document.createElement("li"); li.textContent = s; return li; }));
     $("srchead").hidden = !a.sources.length;
     $("result").className = a.refused ? "refused" : ""; $("result").hidden = false;
     $("status").textContent = a.refused ? "Declined" : "";
     if (aloud) say(a.answer);
-  } catch (e) { $("status").textContent = "The desk did not reply. Check your connection and ask again."; }
+  } catch (e) { if (me === user) $("status").textContent = "The desk did not reply. Check your connection and ask again."; }
   aloud = false; $("send").disabled = false; $("mic").disabled = !Rec;
 }
-const ROLES = {claims_executive: "Claims executive", claims_manager: "Claims manager", surveyor: "Surveyor", head_of_claims: "Head of claims"};
-const people = new Map();
-fetch("/users").then(r => r.json()).then(u => {
-  for (const s of u.staff) people.set(s.id, {role: s.role, label: ROLES[s.role] || s.role});
-  for (const c of u.customers) people.set(c.id, {role: "customer", label: "Customer", claims: c.claims});
-  $("people").replaceChildren(...[...people].map(([id, p]) => new Option(p.label + (p.claims ? `, ${p.claims} claim${p.claims > 1 ? "s" : ""}` : ""), id)));
-  $("hint").textContent = `Demo only, no password. Type any of ${u.customers.length.toLocaleString("en-IN")} customer IDs or ${u.staff.length} staff IDs.`;
-}).catch(() => { $("hint").textContent = "The list of users did not load. Reload the page to sign in as someone else."; });
-function fresh() { $("result").hidden = true; $("status").textContent = ""; if (window.speechSynthesis) speechSynthesis.cancel(); $("quiet").hidden = true; }
-function signIn() {
-  const id = $("other").value.trim().toUpperCase(), p = people.get(id);
-  if (!p) { $("hint").textContent = id ? `There is no user ${id}. Customer IDs look like CU-11738 and staff IDs like ST-031.` : "Type a customer or staff ID first."; return; }
-  const value = id + "|" + p.role;
-  if (![...$("who").options].some(o => o.value === value)) $("who").add(new Option(`${p.label}, ${id}`, value));
-  $("who").value = value; $("other").value = ""; fresh();
-  $("hint").textContent = `Signed in as ${p.label.toLowerCase()} ${id}.` + (["surveyor", "head_of_claims"].includes(p.role) ? " This role has no extra access here, so it is treated like a customer." : "");
+const ROLES = {customer: ["Customer", "Customer ID", "CU-11738"], claims_executive: ["Claims Executive", "Staff ID", "ST-003"], claims_manager: ["Claims Manager", "Staff ID", "ST-031"]};
+const DEMO_PASSWORD = "lanesure-demo";
+let people = {};
+const role = () => document.querySelector("input[name=role]:checked").value;
+function fillLogin() {
+  const [, label, id] = ROLES[role()];
+  $("uidlabel").textContent = label; $("uid").value = id; $("pw").value = DEMO_PASSWORD; $("loginerror").textContent = "";
+  $("people").replaceChildren(...(people[role()] || []).map(x => new Option("", x)));
 }
-$("signin").onclick = signIn;
-$("other").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); signIn(); } });
-$("who").onchange = () => { fresh(); $("hint").textContent = "Signed in as " + $("who").selectedOptions[0].text + "."; };
+fetch("/users").then(r => r.json()).then(u => { people = u; $("people").replaceChildren(...(u[role()] || []).map(x => new Option("", x))); }).catch(() => {});  // suggestions only
+function show(user) {
+  me = user; if (window.speechSynthesis) speechSynthesis.cancel(); if (rec) rec.abort();
+  $("login").hidden = !!user; $("desk").hidden = !user;
+  $("result").hidden = $("quiet").hidden = true; $("q").value = ""; if (Rec) $("status").textContent = "";
+  if (user) { $("me").textContent = `Signed in as ${ROLES[user.role][0]}, ${user.id}`; sessionStorage.setItem("user", JSON.stringify(user)); $("q").focus(); }
+  else { sessionStorage.removeItem("user"); fillLogin(); }
+}
+document.querySelectorAll("input[name=role]").forEach(r => r.onchange = fillLogin);
+$("login").onsubmit = async e => {
+  e.preventDefault(); $("signin").disabled = true; $("loginerror").textContent = "";
+  try {
+    const r = await fetch("/login", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({id: $("uid").value, role: role(), password: $("pw").value})});
+    if (!r.ok) throw new Error(r.status);
+    const a = await r.json();
+    if (a.ok) show({id: a.id, role: a.role, talk: talk + Math.random().toString(36).slice(2)});
+    else { $("loginerror").textContent = a.message; $(a.field === "id" ? "uid" : "pw").focus(); }
+  } catch (err) { $("loginerror").textContent = "The desk did not reply. Wait a minute and sign in again."; }
+  $("signin").disabled = false;
+};
+$("signout").onclick = () => show(null);
 $("send").onclick = ask;
 $("quiet").onclick = () => { speechSynthesis.cancel(); $("quiet").hidden = true; };
 $("q").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } });
@@ -127,6 +155,9 @@ $("mic").onclick = () => {
   $("mic").textContent = "Stop"; $("mic").classList.add("on"); $("status").textContent = "Listening…";
   rec.start();
 };
+let saved = null;
+try { saved = JSON.parse(sessionStorage.getItem("user")); } catch (e) {}
+show(saved && ROLES[saved.role] ? saved : null);
 </script>
 </body>
 </html>
