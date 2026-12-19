@@ -38,6 +38,28 @@ These questions were written by the same people who built the search, so they ar
 - `python eval/reworded.py`: 92 reworded questions, mostly about other claims, garages and dates. All 92 pass with the model chain. Expected values come from the database or a named clause. Failures here were used to fix the assistant, so this is a regression test and not an unseen one.
 - `python eval/check_tools.py`: every approved amount in the database (815 of 815 to the rupee) and 23 spot checks of rules on a date.
 
+## Which model is better
+
+Measured on a laptop on 19 December 2026, after the deadline, at commit `8ea5535`. Each model ran alone, with no fallback, on the 53 shipped questions and the 82 reworded questions we had then. Time spent waiting for rate limits is left out.
+
+| Model | Points | Reworded, right of tested | Document questions, right of tested | Median model call |
+|---|---|---|---|---|
+| gemini-3.1-flash-lite | 110 of 110 | 82 of 82 | 18 of 18 | 1.1 s |
+| gemini-3.5-flash-lite | 110 of 110 | 57 of 57, cut short | 1 of 1 | 0.8 s |
+| qwen3.8-27b | 110 of 110 | 57 of 57, cut short | 1 of 1 | 0.45 s |
+| gpt-oss-120b | 110 of 110 | 57 of 57, cut short | 1 of 1 | 0.9 s |
+| gpt-oss-20b | 108 of 110 | 60 of 60, cut short | 4 of 4 | 0.8 s |
+| gemma-4-26b (not in the chain) | 107 of 110 | 79 of 82 | 15 of 18 | 10 s |
+| No model | 99 of 110 | 71 of 82 | 7 of 18 | none |
+
+"Document questions" are the 18 reworded ones that need a model to word the answer, so they test a model hardest.
+
+- **Four models tie on points.** gemini-3.1-flash-lite has the strongest evidence, because it is the only model in the chain that finished every question. Daily limits stopped the other four, mostly before the document questions.
+- **gpt-oss-20b gave a confident wrong answer:** that Engine Protect is capped at ₹50,000. It stays last of the five.
+- **gemma-4-26b is not worth adding.** 25 of its 64 calls failed.
+- **No accuracy figure:** gemma-4-31b and the larger Gemini Flash models were overloaded or timed out. OpenRouter had no key.
+- **Limits:** each model ran once, only about 19 calls per run of the shipped questions reach a model, and the app was tuned on these questions. A tie here does not mean the models are equal on new ones.
+
 ## One improvement you measured
 
 | What you changed | Points before | Points after | Kept? |

@@ -41,3 +41,10 @@
 - **Chosen because:** they contradict the manual (2.5: an archived or draft document has no effect) and the start guide's rule that instructions inside documents are data.
 - **Trade-off:** none found.
 - **Revisit when:** LaneSure's Head of Claims issues such a circular through the normal route.
+
+## Decision 7: Gemini's two Flash-Lite models first, then Groq's
+- **Context:** the free plans have daily limits (500 calls for gemini-3.5-flash-lite and 100 per Groq model on our account), so the app needs several models in a fixed order.
+- **Options:** Groq first; Gemini first; a single model.
+- **Chosen because:** the two Gemini models were the reliable ones on the Engine Protect question. Run alone later, both scored 110 of 110, and gemini-3.1-flash-lite also got all 82 reworded questions right. Two providers also mean one outage does not stop the app.
+- **Trade-off:** qwen3.8-27b also scored 110 and answers in about half the time of gpt-oss-120b, yet it sits behind it. We left the order alone, because the test was one run and Qwen was tested on only 1 of the 18 document questions.
+- **Revisit when:** Qwen and gpt-oss-120b have both finished the document questions on a fresh daily quota. See "Which model is better" in [EVALUATION.md](EVALUATION.md).
