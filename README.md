@@ -10,6 +10,11 @@ It answers questions from LaneSure's customers and claims staff, names the claus
 | Video walkthrough | https://youtu.be/I_0awIjd1d8 ([backup copy](https://github.com/eswarkrishna/fde-academy-hackathon-ragnarok/raw/main/docs/demo_video.mp4)) |
 | Team | See [TEAM.md](TEAM.md) |
 
+**Notes for judges**
+
+- **Video added after the deadline.** The video was added to this repository at 9:12 AM IST on 19 December and the YouTube link at 9:18 AM, after the 9:00 AM deadline. Everything else was in by 9:00 AM, apart from these notes and the video row above.
+- **The first request can be slow.** The assistant runs on Render's free plan, which sleeps after 15 minutes without visitors. If it is asleep, the first request can take up to about a minute, or show an error page. Refresh after a minute.
+
 ## What it does
 
 - **Works out payouts exactly.** "How much will LaneSure pay on my claim CL-26-0001231?" It reproduces all 815 approved amounts in the database to the rupee.
