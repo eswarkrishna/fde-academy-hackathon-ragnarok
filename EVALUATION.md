@@ -35,7 +35,7 @@ These questions were written by the same people who built the search, so they ar
 
 ## Your own tests
 
-- `python eval/reworded.py`: 82 reworded questions, mostly about other claims, garages and dates. All 82 pass with the model chain. Expected values come from the database or a named clause. Failures here were used to fix the assistant, so this is a regression test and not an unseen one.
+- `python eval/reworded.py`: 92 reworded questions, mostly about other claims, garages and dates. All 92 pass with the model chain. Expected values come from the database or a named clause. Failures here were used to fix the assistant, so this is a regression test and not an unseen one.
 - `python eval/check_tools.py`: every approved amount in the database (815 of 815 to the rupee) and 23 spot checks of rules on a date.
 
 ## One improvement you measured
@@ -54,6 +54,7 @@ These questions were written by the same people who built the search, so they ar
 - Asked whether Engine Protect has an upper limit, some models trusted the manual's ₹50,000 over the policy wording, and some found no answer. Each extract now carries its authority, and the two Gemini models, which got 12 of 12 such questions right after the rule was made explicit, come first in the chain.
 - The app trusted the role sent with a question, so an executive's ID sent as a manager was shown a full phone number. The role is now checked against the staff table. Questions about an investigation that avoid the word "SIU", and customers asking for lists of other people's records, are now declined too.
 - "What can an executive approve this month?" was read as a follow-up to the last claim, because of the word "this". It no longer is.
+- "Has this claim been surveyed?" was answered with the claim's status. No field holds this, so the answer now comes from the survey record. For 16 claims marked surveyed, the survey is dated 19 December 2026, after the scenario date, and the answer says so.
 - With back-to-back questions the free models hit their per-minute limits and the app fell back too early. It now waits for the first one to free up.
 
 ## Anything else you measured

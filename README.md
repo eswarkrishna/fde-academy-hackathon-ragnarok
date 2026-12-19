@@ -15,6 +15,7 @@ It answers questions from LaneSure's customers and claims staff, names the claus
 - **Video added after the deadline.** The video was added to this repository at 9:12 AM IST on 19 December and the YouTube link at 9:18 AM, after the 9:00 AM deadline. Everything else was in by 9:00 AM, apart from these notes, the video row above, and a documentation update later that day. That update added ARCHITECTURE.md and corrected test figures and descriptions in the other documents. That update changed no code.
 - **The first request can be slow.** The assistant runs on Render's free plan, which sleeps after 15 minutes without visitors. If it is asleep, the first request can take up to about a minute, or show an error page. Refresh after a minute.
 - **Login screen, added after the deadline.** At about 12:50 PM on 19 December, the web page gained a login: choose Customer, Claims Executive or Claims Manager, and the ID and a demo password are filled in. It makes each role easy to test and is not real security. `POST /ask` needs no login, as the kit's tests expect, and still checks each role against the staff table. The access rules did not change. The video and screenshots show the page before this change.
+- **Survey answers, added after the deadline.** At about 1:11 PM on 19 December, the assistant learned to say whether a claim has been surveyed. The score is the same before and after: 110 of 110.
 
 ## What it does
 
@@ -80,7 +81,7 @@ Open http://localhost:8000 in Chrome or Edge for a page where you can type or sp
 |---|---|
 | RAGnarök scenarios, on the live URL ([SCORECARD.md](SCORECARD.md)) | 110 of 110 checked. Voice (D9) is not claimed |
 | The same, run locally with no language model at all | 99 of 110 |
-| Our reworded questions, `python eval/reworded.py` | 82 of 82 |
+| Our reworded questions, `python eval/reworded.py` | 92 of 92 |
 | Approved amounts reproduced, `python eval/check_tools.py` | 815 of 815 |
 | Deciding clause in the top 5, `python eval/retrieval.py` | 34 of 40 |
 

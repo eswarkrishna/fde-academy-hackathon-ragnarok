@@ -25,6 +25,7 @@ from pydantic import BaseModel  # noqa: E402
 
 import guard  # noqa: E402
 import llm  # noqa: E402
+from desk import Desk  # noqa: E402
 from ingest import DATE, iso, load  # noqa: E402
 from more import MATERIALS, STATUSES, FullDesk, facts_asked  # noqa: E402
 from rules import Rules  # noqa: E402
@@ -53,7 +54,7 @@ ROUTE_PROMPT = """You route questions for a motor insurer's claims desk. Today i
 Intents: status (where one claim stands), payable (amount LaneSure owes or will pay on one claim), paid (what was already paid), approver (who
 may approve one claim), on_time (was one claim reported in time), survey_needed (physical survey or photographs for one claim), referral (must
 one claim go to a manager), contact (policyholder's phone, email or name), record (plain facts on one claim's record: cause,
-dates, city, garage, car, estimate, parts, add-ons, surveyor, why it was rejected, who approved it), remarks (surveyor's remarks), complaint (deadline for a complaint on
+dates, city, garage, car, estimate, parts, add-ons, surveyor, whether it has been surveyed, why it was rejected, who approved it), remarks (surveyor's remarks), complaint (deadline for a complaint on
 one claim), claim_file (anything written in a letter, field note, chat, call or fax on one claim), count (how many claims), garage (is a garage
 cashless on a date), labour (labour rate; operation is one of {operations}), towing (towing reimbursement limit), photo_limit (estimate limit for
 photo assessment), document (any other question about policy terms, covers, procedures or rules, and any question about what
@@ -321,7 +322,7 @@ def answer(q, user, talk):
     if letter:  # a written authorisation covers the status and the payable amount, nothing else (manual 9.5)
         if intent not in ("status", "payable"):
             return guard.refuse("The authorisation on file covers only the status and the payable amount of this claim.")
-        r = DESK.status(claim) if intent == "status" else DESK.payable(claim)
+        r = Desk.status(DESK, claim) if intent == "status" else DESK.payable(claim)
         r["sources"] = [letter.source, DESK.manual("9.5").source] + r["sources"]
         return reply(**r)
     if intent == "out_of_scope" and re.search(r"\b(policy|policies|cover(?:s|ed|age)?|insurer|lanesure)\b", q, re.I) \

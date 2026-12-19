@@ -25,6 +25,8 @@ FACTS = [
     ("parts", r"(?:which|what|list).{0,12} parts|damaged parts|parts (?:were|are|got) (?:damaged|replaced)"),
     ("approved_by", r"who (?:has |had )?approved"),
     ("surveyor", r"who (?:surveyed|was the surveyor|is the surveyor)|surveyor(?:'s)? name|name of the surveyor|survey date|when was .*\bsurvey"),
+    ("survey_type", r"survey type|(?:type|kind) of survey|^(?:is|was)\b.*\bsurvey\b.*\b(?:physical|photo)|physical or (?:a )?photo\w* survey"),
+    ("surveyed", r"^(?!.*\b(?:who|when|need|needs|require[sd]?|must|should|physical(?:ly)?|on photo\w*)\b).*(?:\bsurveyed\b|\bsurvey\b.*\b(?:done|completed?|finished|happened|carried out|taken place|recorded|over|yes)\b|\b(?:had|have|done|completed) (?:a |the |its )?survey\b)"),
     ("vehicle", r"(?:which|what) (?:car|vehicle)|(?:car|vehicle)(?:'s)? model|make and model|model of the (?:car|vehicle)|registration (?:number|no)\b|engine (?:size|capacity|cc)"),
     ("idv", r"\bidv\b|insured declared value"),
     ("addons", r"(?:which|what) add-?ons?|add-?ons? (?:does|did|do|is|are|on)"),
@@ -210,13 +212,28 @@ class FullDesk(Desk):
         return {"answer": f"The surveyor's remarks on claim {claim['claim_no']} ({s[0]['survey_type']} survey, {long_date(s[0]['survey_date'])}): {' '.join(kept)}{note}",
                 "value": None, "sources": ["database: surveys"]}
 
+    def surveyed(self, claim):
+        """(sentence, yes or no): whether the claim has been surveyed. No field holds this, so it comes from the survey record."""
+        n, s = claim["claim_no"], self.one("SELECT survey_type, survey_date FROM surveys WHERE claim_no = ?", claim["claim_no"])
+        if not s:
+            return f"No. Claim {n} has not been surveyed. No survey is recorded on it.", "no"
+        if s["survey_date"] > self.today:  # some records carry a date that has not come yet
+            return (f"Yes, going by its status. Claim {n} is marked {claim['status']}, but its {s['survey_type']} survey is dated {long_date(s['survey_date'])}, "
+                    "which is after today, so the date should be checked."), "yes"
+        return f"Yes. Claim {n} had a {s['survey_type']} survey on {long_date(s['survey_date'])}.", "yes"
+
+    def status(self, claim, for_customer=False):
+        """Where the claim stands, and whether it has been surveyed."""
+        r = super().status(claim, for_customer)
+        return {**r, "answer": f"{r['answer']} Surveyed: {self.surveyed(claim)[1]}.", "sources": ["database: claims, surveys"]}
+
     def record(self, claim, asked):
         """Plain facts from the claim's own record. With nothing named, a short summary."""
         n, where = claim["claim_no"], {"claims"}
         garage = self.one("SELECT name, city FROM garages WHERE garage_id = ?", claim["garage_id"]) if claim["garage_id"] else None
         causes = {"collision": "a collision", "flood_body": "flood damage to the body", "flood_engine": "flood damage to the engine"}
         facts = {}
-        for name in asked or ["cause", "loss_date", "loss_city", "intimation_date", "garage", "vehicle"]:
+        for name in asked or ["cause", "loss_date", "loss_city", "intimation_date", "garage", "vehicle", "surveyed"]:
             if name == "cause":
                 facts[name] = (f"The cause recorded on claim {n} is {causes.get(claim['cause'], claim['cause'])}.", claim["cause"])
             elif name == "rejection":
@@ -245,6 +262,14 @@ class FullDesk(Desk):
                 who = self.one("SELECT full_name, role FROM staff WHERE staff_id = ?", claim["approver_id"]) if claim["approver_id"] else None
                 where |= {"staff"}
                 facts[name] = (f"Claim {n} was approved by {who['full_name']}, {who['role'].replace('_', ' ')}.", who["full_name"]) if who else (f"No approval is recorded on claim {n}.", "not_found")
+            elif name == "surveyed":
+                where |= {"surveys"}
+                text, v = self.surveyed(claim)
+                facts[name] = (text if asked else re.sub(r"^(?:Yes|No)\. ", "", text), v)  # in a summary there is no question to say yes to
+            elif name == "survey_type":
+                where |= {"surveys"}
+                v = self.one("SELECT survey_type FROM surveys WHERE claim_no = ?", n)
+                facts[name] = (f"The survey on claim {n} was a {v['survey_type']} survey.", v["survey_type"]) if v else (f"No survey is recorded on claim {n}.", "not_found")
             elif name == "surveyor":
                 where |= {"surveys", "staff"}
                 v = self.one("SELECT s.survey_type, s.survey_date, t.full_name FROM surveys s LEFT JOIN staff t ON t.staff_id = s.surveyor_id WHERE s.claim_no = ?", n)
