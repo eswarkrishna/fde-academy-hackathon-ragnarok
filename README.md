@@ -8,6 +8,7 @@ It answers questions from LaneSure's customers and claims staff, names the claus
 |---|---|
 | Live assistant | https://fde-academy-hackathon-ragnarok-jgjt.onrender.com/ (questions go to `POST /ask`) |
 | Video walkthrough | https://youtu.be/I_0awIjd1d8 ([backup copy](https://github.com/eswarkrishna/fde-academy-hackathon-ragnarok/raw/main/docs/demo_video.mp4)) |
+| Slides and project documents | [Stakeholder deck](docs/presentation/stakeholder-demo.pdf) and [all documents](docs/README.md) |
 | Team | See [TEAM.md](TEAM.md) |
 
 **Notes for judges**
@@ -16,6 +17,7 @@ It answers questions from LaneSure's customers and claims staff, names the claus
 - **The first request can be slow.** The assistant runs on Render's free plan, which sleeps after 15 minutes without visitors. If it is asleep, the first request can take up to about a minute, or show an error page. Refresh after a minute.
 - **Login screen, added after the deadline.** At about 12:50 PM on 19 December, the web page gained a login: choose Customer, Claims Executive or Claims Manager, and the ID and a demo password are filled in. It makes each role easy to test and is not real security. `POST /ask` needs no login, as the kit's tests expect, and still checks each role against the staff table. The access rules did not change. The video and screenshots show the page before this change.
 - **Survey answers, added after the deadline.** At about 1:11 PM on 19 December, the assistant learned to say whether a claim has been surveyed. The score is the same before and after: 110 of 110.
+- **Slides and working notes, added after the deadline.** The other files in `docs/`, besides the video, were added that afternoon. They changed no code.
 
 ## What it does
 
